@@ -212,6 +212,27 @@
         'You can still use a photo of the VIN plate below \u2014 or cancel and type the VIN in.');
     }
 
+    // VIN door-jamb stickers carry the VIN as a Code 39 barcode (some newer
+    // ones use Code 128). Restricting the decoder to those two formats with
+    // TRY_HARDER is what makes live phone-camera decoding reliable — the
+    // default all-formats reader misses most frames. The @zxing/browser
+    // 0.1.5 UMD build doesn't export DecodeHintType, so fall back to the
+    // numeric hint keys (verified against the bundle: POSSIBLE_FORMATS=2,
+    // TRY_HARDER=3, CODE_39=2, CODE_128=4).
+    function makeReader() {
+      var ZX = global.ZXingBrowser;
+      var hints = null;
+      try {
+        var DHT = ZX.DecodeHintType || {};
+        var BF = ZX.BarcodeFormat || {};
+        hints = new Map();
+        hints.set(DHT.POSSIBLE_FORMATS != null ? DHT.POSSIBLE_FORMATS : 2,
+          [BF.CODE_39 != null ? BF.CODE_39 : 2, BF.CODE_128 != null ? BF.CODE_128 : 4]);
+        hints.set(DHT.TRY_HARDER != null ? DHT.TRY_HARDER : 3, true);
+      } catch (e) { hints = null; }
+      return new ZX.BrowserMultiFormatReader(hints, 100);
+    }
+
     async function startCamera() {
       if (!global.ZXingBrowser || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         cameraUnavailable();
@@ -219,9 +240,9 @@
       }
       setStatus('Starting camera\u2026 point it at the VIN barcode on the door jamb or the plate at the windshield.');
       try {
-        reader = reader || new global.ZXingBrowser.BrowserMultiFormatReader();
+        reader = reader || makeReader();
         controls = await reader.decodeFromConstraints(
-          { audio: false, video: { facingMode: 'environment' } },
+          { audio: false, video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] } },
           video,
           function (result) {
             if (result && !busy) {
@@ -233,7 +254,7 @@
         // Closed while the camera was starting: stop what we just started.
         if (overlay.hidden) { stopCamera(); return; }
         cameraLive = true;
-        setStatus('Scanning\u2026 hold the VIN barcode in the frame. No barcode? Snap a photo of the plate instead.');
+        setStatus('Scanning\u2026 fill the frame with the VIN barcode and hold steady. No barcode? Snap a photo of the plate instead.');
       } catch (e) {
         cameraUnavailable();
       }
@@ -266,7 +287,7 @@
     async function tryBarcodeOnImage(img) {
       if (!global.ZXingBrowser) return null;
       try {
-        var stillReader = new global.ZXingBrowser.BrowserMultiFormatReader();
+        var stillReader = makeReader();
         var result = await stillReader.decodeFromImageElement(img);
         if (result) return findVinInCleaned(cleanVin(result.getText()));
       } catch (e) { /* no barcode in the still — fall through to OCR */ }
