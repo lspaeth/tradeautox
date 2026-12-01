@@ -230,7 +230,13 @@
           [BF.CODE_39 != null ? BF.CODE_39 : 2, BF.CODE_128 != null ? BF.CODE_128 : 4]);
         hints.set(DHT.TRY_HARDER != null ? DHT.TRY_HARDER : 3, true);
       } catch (e) { hints = null; }
-      return new ZX.BrowserMultiFormatReader(hints, 100);
+      // 0.1.5's BrowserMultiFormatReader forwards (hints, interval) to a
+      // parent expecting (interval, hints); decoding itself uses the hints
+      // set on the inner reader, so pass hints only and set the interval
+      // explicitly.
+      var rdr = new ZX.BrowserMultiFormatReader(hints);
+      rdr.timeBetweenScansMillis = 100;
+      return rdr;
     }
 
     async function startCamera() {

@@ -44,12 +44,32 @@
 
     function makeReader() {
       if (!global.ZXingBrowser) return null;
-      if (global.ZXingBrowser.BrowserPDF417Reader) {
-        return new global.ZXingBrowser.BrowserPDF417Reader();
+      var ZX = global.ZXingBrowser;
+      // License barcodes are PDF417 (AAMVA). TRY_HARDER + fast attempts make
+      // live phone-camera decoding reliable; the defaults miss most frames.
+      // The @zxing/browser 0.1.5 UMD doesn't export DecodeHintType, so fall
+      // back to numeric hint keys (verified against the bundle:
+      // POSSIBLE_FORMATS=2, TRY_HARDER=3, PDF_417=10). BrowserPDF417Reader
+      // takes (timeBetweenScansMillis, hints); BrowserMultiFormatReader
+      // takes (hints, ...) and forwards its args oddly in 0.1.5, so set the
+      // scan interval explicitly after constructing it.
+      var hints = null;
+      try {
+        var DHT = ZX.DecodeHintType || {};
+        var BF = ZX.BarcodeFormat || {};
+        hints = new Map();
+        hints.set(DHT.POSSIBLE_FORMATS != null ? DHT.POSSIBLE_FORMATS : 2,
+          [BF.PDF_417 != null ? BF.PDF_417 : 10]);
+        hints.set(DHT.TRY_HARDER != null ? DHT.TRY_HARDER : 3, true);
+      } catch (e) { hints = null; }
+      if (ZX.BrowserPDF417Reader) {
+        return new ZX.BrowserPDF417Reader(100, hints);
       }
       // Fallback: multi-format reader also decodes PDF417.
-      if (global.ZXingBrowser.BrowserMultiFormatReader) {
-        return new global.ZXingBrowser.BrowserMultiFormatReader();
+      if (ZX.BrowserMultiFormatReader) {
+        var rdr = new ZX.BrowserMultiFormatReader(hints);
+        rdr.timeBetweenScansMillis = 100;
+        return rdr;
       }
       return null;
     }
@@ -118,7 +138,7 @@
         reader = reader || makeReader();
         if (!reader) { cameraUnavailable(); return; }
         controls = await reader.decodeFromConstraints(
-          { audio: false, video: { facingMode: 'environment' } },
+          { audio: false, video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] } },
           video,
           function (result) {
             if (result && !busy) {
