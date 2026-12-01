@@ -182,6 +182,16 @@ main.wrap { padding-top: 28px; padding-bottom: 48px; }
 .form fieldset.dl-verify legend { font-weight: 700; padding: 0 6px; }
 .form fieldset.dl-verify p { margin: 6px 0 10px; }
 
+/* FAQ (signup page) */
+.faq { max-width: 560px; }
+.faq details { border-top: 1px solid var(--line); padding: 12px 2px; }
+.faq details:first-of-type { border-top: none; padding-top: 2px; }
+.faq summary { font-weight: 700; cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; color: var(--brand); font-weight: 800; flex: none; }
+.faq details[open] summary::after { content: "–"; }
+.faq details p { margin: 8px 0 2px; color: var(--chrome); }
+
 /* Admin DL verification block (pending approvals) */
 .dl-check { font-size: 0.85rem; line-height: 1.45; min-width: 200px; }
 .dl-check .dl-expired { color: #fff; background: var(--brand); font-weight: 800; padding: 1px 6px; border-radius: 4px; letter-spacing: 0.04em; }
