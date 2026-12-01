@@ -48,10 +48,10 @@
   </label>
   <% if (!editMode) { %>
   <label>Exterior photos <span class="muted small">(up to 10 — outside shots: front, sides, rear)</span>
-    <input type="file" id="photos-exterior" name="photos_exterior" accept="image/*" capture="environment" multiple>
+    <input type="file" id="photos-exterior" name="photos_exterior" accept="image/*" multiple>
   </label>
   <label>Interior photos <span class="muted small">(up to 10 — inside shots: dash, seats, cargo)</span>
-    <input type="file" id="photos-interior" name="photos_interior" accept="image/*" capture="environment" multiple>
+    <input type="file" id="photos-interior" name="photos_interior" accept="image/*" multiple>
   </label>
   <p id="photo-count" class="muted small" aria-live="polite">0 of 15 photos — real listings need at least 5 exterior and 5 interior to go live (20 max). Under 15 saves as a draft.</p>
   <label>Verification report <span class="muted small">(optional — PDF or image, e.g. Vintel diagnostic scan)</span>
@@ -151,4 +151,5 @@
 
 <%- include('partials/vin-scanner') %>
 
+<script src="/photo-previews.js"></script>
 <%- include('partials/footer') %>
