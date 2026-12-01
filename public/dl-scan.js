@@ -137,16 +137,37 @@
       try {
         reader = reader || makeReader();
         if (!reader) { cameraUnavailable(); return; }
-        controls = await reader.decodeFromConstraints(
-          { audio: false, video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] } },
-          video,
-          function (result) {
-            if (result && !busy) {
-              var text = result.getText();
-              if (text && text.indexOf('ANSI ') >= 0) acceptPayload(text);
-            }
+        var onDecode = function (result) {
+          if (result && !busy) {
+            var text = result.getText();
+            if (text && text.indexOf('ANSI ') >= 0) acceptPayload(text);
           }
-        );
+        };
+        var constraints = { audio: false, video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] } };
+        // Prefer the main rear camera: on many Androids the default
+        // "environment" pick is the ultra-wide lens, which can't focus
+        // close enough to read a dense PDF417. Probe once to unlock
+        // device labels, pick a back camera that isn't
+        // ultra-wide/telephoto, and fall back to plain constraints if
+        // anything goes wrong.
+        try {
+          var probe = await navigator.mediaDevices.getUserMedia(constraints);
+          probe.getTracks().forEach(function (t) { t.stop(); });
+          var devices = await navigator.mediaDevices.enumerateDevices();
+          var cams = devices.filter(function (d) { return d.kind === 'videoinput'; });
+          var back = cams.filter(function (d) { return /back|rear|environment/i.test(d.label || ''); });
+          var pool = back.length ? back : cams;
+          var main = pool.filter(function (d) { return !/ultra|wide|tele|macro/i.test(d.label || ''); });
+          var pick = (main.length ? main : pool)[0];
+          if (pick && pick.deviceId) constraints.video.deviceId = { exact: pick.deviceId };
+        } catch (e) { /* keep plain constraints */ }
+        try {
+          controls = await reader.decodeFromConstraints(constraints, video, onDecode);
+        } catch (e) {
+          if (!constraints.video.deviceId) throw e;
+          delete constraints.video.deviceId;
+          controls = await reader.decodeFromConstraints(constraints, video, onDecode);
+        }
         // Closed while the camera was starting: stop what we just started.
         if (overlay.hidden) { stopCamera(); return; }
         setStatus('Scanning\u2026 hold the barcode on the BACK of your license flat in the frame, in good light. ' +

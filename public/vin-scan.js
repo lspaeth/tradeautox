@@ -150,6 +150,7 @@
     var generation = 0;       // invalidates stale async work after close
     var pendingVin = null;    // OCR result awaiting confirmation
     var busy = false;
+    var scanTimer = null;     // "still scanning" coaching timer
 
     function setStatus(msg) { status.textContent = msg; }
 
@@ -197,6 +198,7 @@
 
     function closeScanner() {
       generation++;
+      if (scanTimer) { clearTimeout(scanTimer); scanTimer = null; }
       stopCamera();
       setBusy(false);
       pendingVin = null;
@@ -212,13 +214,14 @@
         'You can still use a photo of the VIN plate below \u2014 or cancel and type the VIN in.');
     }
 
-    // VIN door-jamb stickers carry the VIN as a Code 39 barcode (some newer
-    // ones use Code 128). Restricting the decoder to those two formats with
-    // TRY_HARDER is what makes live phone-camera decoding reliable — the
-    // default all-formats reader misses most frames. The @zxing/browser
-    // 0.1.5 UMD build doesn't export DecodeHintType, so fall back to the
-    // numeric hint keys (verified against the bundle: POSSIBLE_FORMATS=2,
-    // TRY_HARDER=3, CODE_39=2, CODE_128=4).
+    // VIN door-jamb stickers carry the VIN as a Code 39 barcode (some use
+    // Code 128, newer GM labels use a square DataMatrix code). Restricting
+    // the decoder to those formats with TRY_HARDER is what makes live
+    // phone-camera decoding reliable — the default all-formats reader
+    // misses most frames. The @zxing/browser 0.1.5 UMD build doesn't
+    // export DecodeHintType, so fall back to the numeric hint keys
+    // (verified against the bundle: POSSIBLE_FORMATS=2, TRY_HARDER=3,
+    // CODE_39=2, CODE_128=4, DATA_MATRIX=5).
     function makeReader() {
       var ZX = global.ZXingBrowser;
       var hints = null;
@@ -227,7 +230,7 @@
         var BF = ZX.BarcodeFormat || {};
         hints = new Map();
         hints.set(DHT.POSSIBLE_FORMATS != null ? DHT.POSSIBLE_FORMATS : 2,
-          [BF.CODE_39 != null ? BF.CODE_39 : 2, BF.CODE_128 != null ? BF.CODE_128 : 4]);
+          [BF.CODE_39 != null ? BF.CODE_39 : 2, BF.CODE_128 != null ? BF.CODE_128 : 4, BF.DATA_MATRIX != null ? BF.DATA_MATRIX : 5]);
         hints.set(DHT.TRY_HARDER != null ? DHT.TRY_HARDER : 3, true);
       } catch (e) { hints = null; }
       // 0.1.5's BrowserMultiFormatReader forwards (hints, interval) to a
@@ -247,20 +250,46 @@
       setStatus('Starting camera\u2026 point it at the VIN barcode on the door jamb or the plate at the windshield.');
       try {
         reader = reader || makeReader();
-        controls = await reader.decodeFromConstraints(
-          { audio: false, video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] } },
-          video,
-          function (result) {
-            if (result && !busy) {
-              var vin = findVinInCleaned(cleanVin(result.getText()));
-              if (vin) succeed(vin);
-            }
+        var onDecode = function (result) {
+          if (result && !busy) {
+            var vin = findVinInCleaned(cleanVin(result.getText()));
+            if (vin) succeed(vin);
           }
-        );
+        };
+        var constraints = { audio: false, video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] } };
+        // Prefer the main rear camera: on many Androids the default
+        // "environment" pick is the ultra-wide lens, which can't focus
+        // close enough to read a barcode. Probe once to unlock device
+        // labels, pick a back camera that isn't ultra-wide/telephoto,
+        // and fall back to plain constraints if anything goes wrong.
+        try {
+          var probe = await navigator.mediaDevices.getUserMedia(constraints);
+          probe.getTracks().forEach(function (t) { t.stop(); });
+          var devices = await navigator.mediaDevices.enumerateDevices();
+          var cams = devices.filter(function (d) { return d.kind === 'videoinput'; });
+          var back = cams.filter(function (d) { return /back|rear|environment/i.test(d.label || ''); });
+          var pool = back.length ? back : cams;
+          var main = pool.filter(function (d) { return !/ultra|wide|tele|macro/i.test(d.label || ''); });
+          var pick = (main.length ? main : pool)[0];
+          if (pick && pick.deviceId) constraints.video.deviceId = { exact: pick.deviceId };
+        } catch (e) { /* keep plain constraints */ }
+        try {
+          controls = await reader.decodeFromConstraints(constraints, video, onDecode);
+        } catch (e) {
+          if (!constraints.video.deviceId) throw e;
+          delete constraints.video.deviceId;
+          controls = await reader.decodeFromConstraints(constraints, video, onDecode);
+        }
         // Closed while the camera was starting: stop what we just started.
         if (overlay.hidden) { stopCamera(); return; }
         cameraLive = true;
         setStatus('Scanning\u2026 fill the frame with the VIN barcode and hold steady. No barcode? Snap a photo of the plate instead.');
+        var gen = generation;
+        scanTimer = setTimeout(function () {
+          if (gen === generation && cameraLive && !busy) {
+            setStatus('Still scanning\u2026 move closer so the barcode fills the frame, in good light \u2014 or tap \u201cSnap photo\u201d and I\u2019ll read it from the picture.');
+          }
+        }, 12000);
       } catch (e) {
         cameraUnavailable();
       }
