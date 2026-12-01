@@ -343,6 +343,15 @@ try {
 } catch (e) {
   if (!/duplicate column name/i.test(String(e.message))) throw e;
 }
+// Best-effort migration: buyer opt-in for "live auction started" alerts.
+// 0 = opted out (the default — a dealer only gets the broadcast alert when
+// they switch it on); 1 = opted in. Transactional notices (outbid, won,
+// sold) are never gated by this.
+try {
+  db.exec(`ALTER TABLE dealers ADD COLUMN notify_live_auctions INTEGER NOT NULL DEFAULT 0`);
+} catch (e) {
+  if (!/duplicate column name/i.test(String(e.message))) throw e;
+}
 // Per-employee access levels (sell / buy / both). Existing employees keep
 // 'both' — exactly what they could do before.
 try {
@@ -900,6 +909,12 @@ const getDealerByVerifyToken = (token) =>
 const setEmployeeLoginsEnabled = (dealerId, val) =>
   db.prepare(`UPDATE dealers SET employee_logins_enabled = ? WHERE id = ?`).run(val ? 1 : 0, dealerId);
 
+// Buyer opt-in for "live auction started" broadcast alerts (in-app + email).
+// Per-dealer, owner-controlled; alerts go to the dealer's own email, so the
+// setting lives on the dealer row like the employee-logins toggle.
+const setNotifyLiveAuctions = (dealerId, val) =>
+  db.prepare(`UPDATE dealers SET notify_live_auctions = ? WHERE id = ?`).run(val ? 1 : 0, dealerId);
+
 const createDealerUser = ({ dealer_id, name, email, password_hash, access_level }) =>
   db.prepare(`INSERT INTO dealer_users (dealer_id, name, email, password_hash, access_level) VALUES (?, ?, ?, ?, ?)`)
     .run(dealer_id, name, email, password_hash, ['sell', 'buy', 'both'].includes(access_level) ? access_level : 'both');
@@ -1096,7 +1111,7 @@ module.exports = {
   getPasswordReset, markPasswordResetUsed,
   createAdminInvite, getAdminInvite, markAdminInviteUsed, revokeAdminInvite,
   listOpenAdminInvites, createAdmin, getAdminByEmail, getAdminById, listAdmins, removeAdmin,
-  setEmployeeLoginsEnabled, createDealerUser, getDealerUserByEmail, getDealerUserById,
+  setEmployeeLoginsEnabled, setNotifyLiveAuctions, createDealerUser, getDealerUserByEmail, getDealerUserById,
   listDealerUsers, setDealerUserActive, setDealerUserAccessLevel, setDealerUserPassword, setDealerUserMustChange,
   createAuction, addAuctionPhoto, getAuctionPhotos, getAuction, listAuctions,
   getDealerAuctions, getAuctionBids, getHighBid, placeBid, extendAuction,

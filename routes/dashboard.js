@@ -94,6 +94,19 @@ router.post('/employee-logins', requireOwner, (req, res) => {
        : 'Employee logins are off — only the owner login works now.'));
 });
 
+// ---- Live auction alerts (owner only) ----
+// Buyer opt-in: off = no "live auction started" broadcast alerts (in-app or
+// email) when another dealer goes live; on = alerted when a live auction
+// starts inside the seller's radius. Transactional notices (outbid, won,
+// sold) are unaffected either way.
+router.post('/live-auction-alerts', requireOwner, (req, res) => {
+  const on = req.body.enabled === '1';
+  db.setNotifyLiveAuctions(req.session.dealerId, on);
+  res.redirect('/dashboard?notice=' + encodeURIComponent(
+    on ? 'Live auction alerts are on — we\'ll notify you when a dealer near you goes live.'
+       : 'Live auction alerts are off — you won\'t be notified when a dealer near you goes live.'));
+});
+
 // Add an employee: name + email + temporary password + access level
 // (sell only / buy only / both — defaults to both, i.e. today's behavior).
 // First login forces a password change. Email must be unique across all

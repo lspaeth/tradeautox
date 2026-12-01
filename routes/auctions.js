@@ -110,11 +110,15 @@ router.post('/', requireMember, requireSell, (req, res) => {
         db.addAuctionPhoto(auctionId, `/uploads/${p.filename}`, p.category);
       }
 
-      // Alert every active dealer inside the radius (in-app + email, fire-and-forget).
+      // Alert every active dealer inside the radius who opted in to live
+      // auction alerts (in-app + email, fire-and-forget). Buyers must say
+      // yes on their dashboard — default is no alert. Outbid / won / sold
+      // notices are transactional and never gated by this.
       const auction = db.getAuction(auctionId);
       const label = vehicleLabel(auction);
       for (const other of db.listActiveDealers()) {
         if (other.id === seller.id || !other.zip) continue;
+        if (!other.notify_live_auctions) continue;
         const dist = distanceMiles(seller.zip, other.zip);
         if (dist == null || dist > radius) continue;
         db.createNotification(other.id, 'auction_alert', auctionId,

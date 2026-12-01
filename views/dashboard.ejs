@@ -39,7 +39,7 @@
 
 <section class="panel">
   <h2>Dealership address</h2>
-  <p class="muted small">Your ZIP powers radius search on the board and decides which live auctions alert you. Your street address appears on deal sheets so buyers know where to pick up.</p>
+  <p class="muted small">Your ZIP powers radius search on the board and decides which live auctions can alert you (alerts are opt-in below). Your street address appears on deal sheets so buyers know where to pick up.</p>
   <% if (typeof isOwner !== 'undefined' && isOwner) { %>
   <form class="form" method="post" action="/dashboard/zip">
     <div class="row">
@@ -64,6 +64,22 @@
   <p class="muted">Address is managed by the dealership owner.</p>
   <% } %>
 </section>
+
+<% if (typeof isOwner !== 'undefined' && isOwner) { %>
+<section class="panel">
+  <h2>Live auction alerts</h2>
+  <p class="muted small">Say yes and we'll notify you — in the app and by email — the moment another dealer near you starts a live auction. Leave it off and you won't hear about new auctions (outbid, won, and sold notices on your own deals always come through).</p>
+  <form class="form" method="post" action="/dashboard/live-auction-alerts">
+    <label>Notify me when a live auction starts near me
+      <select name="enabled">
+        <option value="0"<%= dealer.notify_live_auctions ? '' : ' selected' %>>Off — don't alert me</option>
+        <option value="1"<%= dealer.notify_live_auctions ? ' selected' : '' %>>On — alert me when a dealer near me goes live</option>
+      </select>
+    </label>
+    <button class="btn btn-sm" type="submit">Save</button>
+  </form>
+</section>
+<% } %>
 
 <section class="panel">
   <h2>Live auctions <% if (typeof canSell === 'undefined' || canSell) { %><a class="btn btn-sm" href="/auctions/new">Start one</a> <% } %><a class="btn btn-sm btn-ghost" href="/auctions">All live</a></h2>
