@@ -34,6 +34,7 @@
     var controls = null;   // live scanner controls
     var generation = 0;    // invalidates stale async work after close
     var busy = false;
+    var nativeTimer = null; // native BarcodeDetector loop timer
 
     function setStatus(msg) { status.textContent = msg; }
 
@@ -102,6 +103,7 @@
     }
 
     function stopCamera() {
+      if (nativeTimer) { clearInterval(nativeTimer); nativeTimer = null; }
       if (controls) {
         try { controls.stop(); } catch (e) { /* already stopped */ }
         controls = null;
@@ -128,15 +130,43 @@
         'You can still use a photo of the BACK of your license below \u2014 or skip the scan and we\u2019ll verify at approval.');
     }
 
+    // Prefer the main rear camera: on many Androids the default
+    // "environment" pick is the ultra-wide lens, which can't focus close
+    // enough to read a dense PDF417. Probe once to unlock device labels,
+    // pick a back camera that isn't ultra-wide/telephoto, and fall back
+    // to plain constraints if anything goes wrong.
+    async function pickMainCamera(constraints) {
+      try {
+        var probe = await navigator.mediaDevices.getUserMedia(constraints);
+        probe.getTracks().forEach(function (t) { t.stop(); });
+        var devices = await navigator.mediaDevices.enumerateDevices();
+        var cams = devices.filter(function (d) { return d.kind === 'videoinput'; });
+        var back = cams.filter(function (d) { return /back|rear|environment/i.test(d.label || ''); });
+        var pool = back.length ? back : cams;
+        var main = pool.filter(function (d) { return !/ultra|wide|tele|macro/i.test(d.label || ''); });
+        var pick = (main.length ? main : pool)[0];
+        if (pick && pick.deviceId) constraints.video.deviceId = { exact: pick.deviceId };
+      } catch (e) { /* keep plain constraints */ }
+      return constraints;
+    }
+
+    async function openStream(constraints) {
+      try {
+        return await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (e) {
+        if (!constraints.video.deviceId) throw e;
+        delete constraints.video.deviceId;
+        return navigator.mediaDevices.getUserMedia(constraints);
+      }
+    }
+
     async function startCamera() {
-      if (!global.ZXingBrowser || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         cameraUnavailable();
         return;
       }
       setStatus('Starting camera\u2026');
       try {
-        reader = reader || makeReader();
-        if (!reader) { cameraUnavailable(); return; }
         var onDecode = function (result) {
           if (result && !busy) {
             var text = result.getText();
@@ -144,23 +174,46 @@
           }
         };
         var constraints = { audio: false, video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] } };
-        // Prefer the main rear camera: on many Androids the default
-        // "environment" pick is the ultra-wide lens, which can't focus
-        // close enough to read a dense PDF417. Probe once to unlock
-        // device labels, pick a back camera that isn't
-        // ultra-wide/telephoto, and fall back to plain constraints if
-        // anything goes wrong.
-        try {
-          var probe = await navigator.mediaDevices.getUserMedia(constraints);
-          probe.getTracks().forEach(function (t) { t.stop(); });
-          var devices = await navigator.mediaDevices.enumerateDevices();
-          var cams = devices.filter(function (d) { return d.kind === 'videoinput'; });
-          var back = cams.filter(function (d) { return /back|rear|environment/i.test(d.label || ''); });
-          var pool = back.length ? back : cams;
-          var main = pool.filter(function (d) { return !/ultra|wide|tele|macro/i.test(d.label || ''); });
-          var pick = (main.length ? main : pool)[0];
-          if (pick && pick.deviceId) constraints.video.deviceId = { exact: pick.deviceId };
-        } catch (e) { /* keep plain constraints */ }
+        await pickMainCamera(constraints);
+
+        // Native BarcodeDetector first (Chrome on Android): the phone's
+        // own barcode engine reads PDF417 far more reliably than the
+        // ZXing web library. ZXing stays as the fallback (iPhone Safari
+        // has no BarcodeDetector).
+        var started = false;
+        if (global.BarcodeDetector && global.BarcodeDetector.getSupportedFormats) {
+          try {
+            var supported = await global.BarcodeDetector.getSupportedFormats();
+            if (supported.indexOf('pdf417') >= 0) {
+              var detector = new global.BarcodeDetector({ formats: ['pdf417'] });
+              var stream = await openStream(constraints);
+              video.srcObject = stream;
+              await video.play();
+              if (overlay.hidden) { stopCamera(); return; }
+              setStatus('Scanning\u2026 hold the barcode on the BACK of your license flat in the frame, in good light. ' +
+                'PDF417 is dense \u2014 give it a few seconds. No luck? Use a photo instead.');
+              var gen = generation;
+              nativeTimer = setInterval(async function () {
+                if (gen !== generation || busy) return;
+                try {
+                  var codes = await detector.detect(video);
+                  if (codes && codes.length) {
+                    for (var k = 0; k < codes.length; k++) {
+                      var text = codes[k].rawValue || '';
+                      if (text && text.indexOf('ANSI ') >= 0) { acceptPayload(text); return; }
+                    }
+                  }
+                } catch (e) { /* frame not ready yet — keep trying */ }
+              }, 150);
+              started = true;
+            }
+          } catch (e) { started = false; }
+        }
+        if (started) return;
+
+        if (!global.ZXingBrowser) { cameraUnavailable(); return; }
+        reader = reader || makeReader();
+        if (!reader) { cameraUnavailable(); return; }
         try {
           controls = await reader.decodeFromConstraints(constraints, video, onDecode);
         } catch (e) {
