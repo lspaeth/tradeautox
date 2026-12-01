@@ -44,7 +44,7 @@
   <input type="hidden" name="fuel" id="f-fuel" value="<%= l ? l.fuel : '' %>">
   <input type="hidden" name="doors" id="f-doors" value="<%= l ? l.doors : '' %>">
   <label>Description
-    <textarea name="description" rows="5" placeholder="Condition, options, history, title status…"><%= l ? l.description : '' %></textarea>
+    <textarea name="description" id="f-description" rows="5" placeholder="Condition, options, history, title status…"><%= l ? l.description : '' %></textarea>
   </label>
   <% if (!editMode) { %>
   <label>Exterior photos <span class="muted small">(up to 10 — outside shots: front, sides, rear)</span>
@@ -124,6 +124,10 @@
           filled.push(k);
         }
       });
+      // Basic description from the decode — only when the box is empty,
+      // so it never overwrites anything the dealer typed.
+      var descBox = document.getElementById('f-description');
+      if (descBox && spec.description && !descBox.value.trim()) descBox.value = spec.description;
       var extras = ['body_style', 'drivetrain', 'engine', 'transmission', 'fuel']
         .filter(function (k) { return spec[k]; })
         .map(function (k) { return spec[k]; }).join(' · ');

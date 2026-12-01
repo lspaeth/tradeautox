@@ -49,7 +49,7 @@
     </label>
   </div>
   <label>Condition notes
-    <textarea name="description" rows="4" placeholder="Condition, options, history, title status — what bidders need to know…"></textarea>
+    <textarea name="description" id="f-description" rows="4" placeholder="Condition, options, history, title status — what bidders need to know…"></textarea>
   </label>
   <label>Exterior photos <span class="muted small">(up to 10 — outside shots: front, sides, rear)</span>
     <input type="file" id="photos-exterior" name="photos_exterior" accept="image/*" multiple>
@@ -121,6 +121,10 @@
           document.getElementById(fields[k]).value = spec[k];
         }
       });
+      // Basic description from the decode — only when the box is empty,
+      // so it never overwrites anything the dealer typed.
+      var descBox = document.getElementById('f-description');
+      if (descBox && spec.description && !descBox.value.trim()) descBox.value = spec.description;
       setStatus('Decoded: ' + [spec.year, spec.make, spec.model, spec.trim].filter(Boolean).join(' '));
     } catch (e) {
       setStatus('VIN lookup failed — fill in the details manually.', true);
