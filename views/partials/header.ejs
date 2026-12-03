@@ -4,7 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><%= typeof title !== 'undefined' ? title + ' — ' : '' %>TradeAutoX</title>
-<link rel="stylesheet" href="/styles.css">
+<% if (typeof metaDescription !== 'undefined' && metaDescription) { %><meta name="description" content="<%= metaDescription %>">
+<% } %><% if (typeof canonicalUrl !== 'undefined' && canonicalUrl) { %><link rel="canonical" href="<%= canonicalUrl %>">
+<% } %><% if (typeof ogTitle !== 'undefined' && ogTitle) { %><meta property="og:type" content="website">
+<meta property="og:site_name" content="TradeAutoX">
+<meta property="og:title" content="<%= ogTitle %>">
+<% if (typeof metaDescription !== 'undefined' && metaDescription) { %><meta property="og:description" content="<%= metaDescription %>">
+<% } %><% if (typeof canonicalUrl !== 'undefined' && canonicalUrl) { %><meta property="og:url" content="<%= canonicalUrl %>">
+<% } %><% if (typeof ogImage !== 'undefined' && ogImage) { %><meta property="og:image" content="<%= ogImage %>">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="<%= ogTitle %>">
+<% if (typeof metaDescription !== 'undefined' && metaDescription) { %><meta name="twitter:description" content="<%= metaDescription %>">
+<% } %><meta name="twitter:image" content="<%= ogImage %>">
+<% } %><% } %><% if (typeof jsonLd !== 'undefined' && jsonLd) { %><script type="application/ld+json"><%- jsonLd %></script>
+<% } %><link rel="stylesheet" href="/styles.css">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#0a0b0d">
 <meta name="mobile-web-app-capable" content="yes">

@@ -1,0 +1,25 @@
+<%- include('partials/header') %>
+
+<h1>Wholesale vehicles</h1>
+<p class="muted">Current dealer-to-dealer listings on TradeAutoX. Wholesale pricing and seller details are visible to approved dealers — <a href="/login">log in</a> or <a href="/signup">apply for access</a> (30 days free).</p>
+
+<% if (!listings.length) { %>
+  <p class="muted">No vehicles listed right now. New wholesale listings appear here as dealers post them.</p>
+<% } else { %>
+  <div class="grid">
+    <% listings.forEach(l => { %>
+      <a class="listing-card" href="/listing/<%= l.id %>">
+        <% if (l.photo) { %><img class="card-photo" src="<%= l.photo %>" alt="<%= l.name %>"><% } %>
+        <div class="listing-card-body">
+          <h3><%= l.name %><% if (l.verification_report) { %> <span class="verified-badge sm">✓</span><% } %></h3>
+          <p class="landing-live-price">Approved dealers only</p>
+          <p class="muted small"><% if (l.mileage != null) { %><%= Number(l.mileage).toLocaleString('en-US') %> mi<% } %><% if (l.daysOnSite) { %> · <%= l.daysOnSite %><% } %><% if (l.sale_pending) { %> · Sale pending<% } %></p>
+        </div>
+      </a>
+    <% }) %>
+  </div>
+<% } %>
+
+<p class="muted small" style="margin-top:24px">TradeAutoX is a listing venue only, not a party to any transaction. Licensed dealers only — $599/month flat, unlimited buying and selling, no auction fees.</p>
+
+<%- include('partials/footer') %>

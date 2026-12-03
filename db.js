@@ -622,6 +622,37 @@ const getListing = (id) =>
     WHERE l.id = ?
   `).get(id);
 
+// Public listing page (no login): selects ONLY public-safe columns — never
+// price, never seller identity/contact. The dealer's approval + membership
+// status ride along so the route can apply the same visibility rule as the
+// board (searchListings): a listing is public only while its dealer could
+// show it on the board.
+const getPublicListing = (id) =>
+  db.prepare(`
+    SELECT l.id, l.make, l.model, l.year, l.vin, l.mileage, l.description,
+      l.status, l.created_at, l.verification_report, l.trim, l.body_style,
+      l.drivetrain, l.engine, l.transmission, l.fuel, l.doors, l.color,
+      l.title_status,
+      d.status AS dealer_status, d.membership_status AS dealer_membership_status
+    FROM listings l JOIN dealers d ON d.id = l.dealer_id
+    WHERE l.id = ?
+  `).get(id);
+
+// Public index + sitemap: every live ('active') listing from a dealer who
+// could show it on the board, newest first, with the first photo and a
+// sale-pending flag. No price, no seller identity — same public-safe rule
+// as getPublicListing.
+const listPublicListings = () =>
+  db.prepare(`
+    SELECT l.id, l.make, l.model, l.year, l.mileage, l.trim, l.created_at,
+      l.verification_report,
+      (SELECT path FROM listing_photos WHERE listing_id = l.id ORDER BY id LIMIT 1) AS photo,
+      EXISTS (SELECT 1 FROM purchase_intents WHERE listing_id = l.id) AS sale_pending
+    FROM listings l JOIN dealers d ON d.id = l.dealer_id
+    WHERE l.status = 'active' AND d.status = 'approved' AND d.membership_status IN ('active', 'past_due')
+    ORDER BY l.created_at DESC
+  `).all();
+
 const getListingPhotos = (listingId) =>
   db.prepare(`SELECT * FROM listing_photos WHERE listing_id = ? ORDER BY id`).all(listingId);
 
@@ -1105,6 +1136,7 @@ module.exports = {
   createWant, listWants, deleteWant, countWants, listWantsWithDealers,
   createPurchaseIntent, getPurchaseIntent, deletePurchaseIntent,
   createListing, updateListing, getActiveListingByVin, getDealerListingByVin, addListingPhoto, getListing, getListingPhotos,
+  getPublicListing, listPublicListings,
   getListingPhotoCounts, getAuctionPhotoCounts,
   searchListings, getDealerListings, getFeaturedListing, setListingStatus, setListingStatusById,
   createPasswordReset, hasOpenPasswordReset, listOpenPasswordResets,

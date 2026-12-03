@@ -1,0 +1,54 @@
+<%- include('partials/header') %>
+
+<p><a href="/listings">&larr; All vehicles</a></p>
+
+<% if (listing.status === 'sold') { %>
+<div class="alert warn"><strong>SOLD</strong> — this vehicle has been sold and is no longer available.</div>
+<% } else if (salePending) { %>
+<p class="alert warn"><strong>Sale pending</strong> — this vehicle already has a buyer.</p>
+<% } %>
+
+<h1><%= listing.year %> <%= listing.make %> <%= listing.model %><% if (listing.trim) { %> <%= listing.trim %><% } %></h1>
+<% if (listing.verified) { %>
+  <p><span class="verified-badge">✓ Verified</span> <span class="muted small">Seller provided a diagnostic verification report.</span></p>
+<% } %>
+
+<section class="panel">
+  <p class="price-lg" style="margin-bottom:8px">Approved dealers only</p>
+  <p class="muted">Wholesale pricing and seller details are visible to approved dealers. TradeAutoX is a dealer-to-dealer marketplace — licensed dealers only, $599/month flat, unlimited buying and selling, no auction fees.</p>
+  <div class="cta-row">
+    <a class="btn" href="/login">Dealer login</a>
+    <a class="btn btn-ghost" href="/signup">Apply for access — 30 days free</a>
+  </div>
+</section>
+
+<% if (photos.length) { %>
+  <div class="photo-grid">
+    <% photos.forEach(p => { %>
+      <a href="<%= p.path %>" target="_blank" rel="noopener"><img src="<%= p.path %>" alt="<%= listing.year %> <%= listing.make %> <%= listing.model %> photo"></a>
+    <% }) %>
+  </div>
+<% } %>
+
+<dl class="specs">
+  <% if (listing.vin) { %><dt>VIN</dt><dd><%= listing.vin %></dd><% } %>
+  <% if (listing.trim) { %><dt>Trim</dt><dd><%= listing.trim %></dd><% } %>
+  <% if (listing.body_style) { %><dt>Body</dt><dd><%= listing.body_style %></dd><% } %>
+  <% if (listing.drivetrain) { %><dt>Drivetrain</dt><dd><%= listing.drivetrain %></dd><% } %>
+  <% if (listing.engine) { %><dt>Engine</dt><dd><%= listing.engine %></dd><% } %>
+  <% if (listing.transmission) { %><dt>Transmission</dt><dd><%= listing.transmission %></dd><% } %>
+  <% if (listing.fuel) { %><dt>Fuel</dt><dd><%= listing.fuel %></dd><% } %>
+  <% if (listing.doors) { %><dt>Doors</dt><dd><%= listing.doors %></dd><% } %>
+  <% if (listing.color) { %><dt>Color</dt><dd><%= listing.color %></dd><% } %>
+  <% if (listing.title_status) { %><dt>Title</dt><dd><%= listing.title_status %></dd><% } %>
+  <% if (listing.mileage != null) { %><dt>Mileage</dt><dd><%= Number(listing.mileage).toLocaleString('en-US') %> mi</dd><% } %>
+</dl>
+
+<% if (listing.description) { %>
+  <h2>Description</h2>
+  <p class="pre"><%= listing.description %></p>
+<% } %>
+
+<p class="muted small"><% if (listing.daysOnSite) { %><%= listing.daysOnSite %><% } else { %>Listed <%= listing.created_at %><% } %>. TradeAutoX is a listing venue only, not a party to any transaction — dealers transact directly, and TradeAutoX charges no per-vehicle fees.</p>
+
+<%- include('partials/footer') %>

@@ -26,7 +26,13 @@ router.get('/api/decode-vin', (req, res) => {
 // Search types (tab row, modeled on GM DealerWorld): Zip Code (default, the
 // existing filters), ID (one dealer's inventory by member number), Trade
 // Partners (the viewer's saved partners; dealer sessions only, not admin).
-router.get('/', requireMemberOrAdmin, (req, res) => {
+// Logged-out visitors (including search engines and AI crawlers) get the
+// public index instead — same URL, no prices, no seller info. Any session
+// (dealer or admin) keeps the exact board behavior it had before.
+router.get('/', (req, res, next) => {
+  if (req.session.admin || req.session.dealerId) return requireMemberOrAdmin(req, res, next);
+  return require('./public').renderPublicIndex(req, res);
+}, (req, res) => {
   const { make, max_price, radius, zip, search_type, member_number } = req.query;
   const { cleanZip, isValidZip, distanceMiles } = require('../lib/geo');
   const { currentDealer, BOARD_ACCESS_STATUSES } = require('../lib/auth');
