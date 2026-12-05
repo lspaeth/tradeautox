@@ -9,6 +9,10 @@ const { wantLabel } = require('../lib/wants');
 
 const router = express.Router();
 
+// Settings forms live on /settings but post here; send the dealer back to
+// the page they came from.
+const backTo = (req) => ((req.get('referer') || '').includes('/settings') ? '/settings' : '/dashboard');
+
 router.get('/', requireLogin, (req, res) => {
   const dealer = db.getDealerById(req.session.dealerId);
   if (!dealer) { req.session.destroy(() => res.redirect('/login')); return; }
@@ -72,7 +76,7 @@ router.post('/zip', requireOwner, (req, res) => {
   const dealer = db.getDealerById(req.session.dealerId);
   if (!dealer) return res.redirect('/login');
   if (!isValidZip(req.body.zip)) {
-    return res.redirect('/dashboard?notice=' + encodeURIComponent('Please enter a valid 5-digit ZIP code.'));
+    return res.redirect(backTo(req) + '?notice=' + encodeURIComponent('Please enter a valid 5-digit ZIP code.'));
   }
   db.setDealerZip(dealer.id, cleanZip(req.body.zip));
   db.setDealerAddress(dealer.id, {
@@ -80,7 +84,7 @@ router.post('/zip', requireOwner, (req, res) => {
     city: (req.body.city || '').trim(),
     state: (req.body.state || '').trim(),
   });
-  res.redirect('/dashboard?notice=' + encodeURIComponent('Dealership address saved.'));
+  res.redirect(backTo(req) + '?notice=' + encodeURIComponent('Dealership address saved.'));
 });
 
 // ---- Employee logins (owner only) ----
@@ -89,7 +93,7 @@ router.post('/zip', requireOwner, (req, res) => {
 router.post('/employee-logins', requireOwner, (req, res) => {
   const on = req.body.enabled === '1';
   db.setEmployeeLoginsEnabled(req.session.dealerId, on);
-  res.redirect('/dashboard?notice=' + encodeURIComponent(
+  res.redirect(backTo(req) + '?notice=' + encodeURIComponent(
     on ? 'Employee logins are on — add people below and they can sign in with their own email.'
        : 'Employee logins are off — only the owner login works now.'));
 });
@@ -102,7 +106,7 @@ router.post('/employee-logins', requireOwner, (req, res) => {
 router.post('/live-auction-alerts', requireOwner, (req, res) => {
   const on = req.body.enabled === '1';
   db.setNotifyLiveAuctions(req.session.dealerId, on);
-  res.redirect('/dashboard?notice=' + encodeURIComponent(
+  res.redirect(backTo(req) + '?notice=' + encodeURIComponent(
     on ? 'Live auction alerts are on — we\'ll notify you when a dealer near you goes live.'
        : 'Live auction alerts are off — you won\'t be notified when a dealer near you goes live.'));
 });
@@ -114,7 +118,7 @@ router.post('/live-auction-alerts', requireOwner, (req, res) => {
 router.post('/employees', requireOwner, (req, res) => {
   const dealer = db.getDealerById(req.session.dealerId);
   if (!dealer) return res.redirect('/login');
-  const fail = (msg) => res.redirect('/dashboard?error=' + encodeURIComponent(msg));
+  const fail = (msg) => res.redirect(backTo(req) + '?error=' + encodeURIComponent(msg));
   if (!dealer.employee_logins_enabled) return fail('Switch employee logins on first.');
   const name = (req.body.name || '').trim();
   const email = (req.body.email || '').trim().toLowerCase();
@@ -132,18 +136,18 @@ router.post('/employees', requireOwner, (req, res) => {
     password_hash: bcrypt.hashSync(tempPassword, 12),
     access_level: level,
   });
-  res.redirect('/dashboard?notice=' + encodeURIComponent(
+  res.redirect(backTo(req) + '?notice=' + encodeURIComponent(
     `${name} can now sign in with ${email} and the temporary password — they\u2019ll set their own password on first login. Access: ${accessLevelLabel(level)}.`));
 });
 
 // Change an employee's access level. Applies on their next request.
 router.post('/employees/:id/access', requireOwner, (req, res) => {
   const user = db.getDealerUserById(req.params.id);
-  if (!user || user.dealer_id !== req.session.dealerId) return res.redirect('/dashboard');
+  if (!user || user.dealer_id !== req.session.dealerId) return res.redirect(backTo(req));
   const level = req.body.access_level;
-  if (!isValidAccessLevel(level)) return res.redirect('/dashboard?error=' + encodeURIComponent('Pick an access level: sell only, buy only, or both.'));
+  if (!isValidAccessLevel(level)) return res.redirect(backTo(req) + '?error=' + encodeURIComponent('Pick an access level: sell only, buy only, or both.'));
   db.setDealerUserAccessLevel(user.id, user.dealer_id, level);
-  res.redirect('/dashboard?notice=' + encodeURIComponent(
+  res.redirect(backTo(req) + '?notice=' + encodeURIComponent(
     `${user.name} now has ${accessLevelLabel(level).toLowerCase()} access.`));
 });
 
@@ -151,9 +155,9 @@ router.post('/employees/:id/access', requireOwner, (req, res) => {
 // their past activity stays under the dealership.
 router.post('/employees/:id/toggle', requireOwner, (req, res) => {
   const user = db.getDealerUserById(req.params.id);
-  if (!user || user.dealer_id !== req.session.dealerId) return res.redirect('/dashboard');
+  if (!user || user.dealer_id !== req.session.dealerId) return res.redirect(backTo(req));
   db.setDealerUserActive(user.id, user.dealer_id, user.active ? 0 : 1);
-  res.redirect('/dashboard?notice=' + encodeURIComponent(
+  res.redirect(backTo(req) + '?notice=' + encodeURIComponent(
     user.active ? `${user.name} can no longer sign in.` : `${user.name} can sign in again.`));
 });
 

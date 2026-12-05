@@ -1,0 +1,199 @@
+<%- include('partials/header') %>
+<style>
+  /* Settings uses the full screen — same as the dashboard. */
+  main.wrap { max-width: 1520px; }
+</style>
+
+<h1>Settings</h1>
+<p class="muted"><%= dealer.dealership_name %> — <%= dealer.contact_name %> (<%= dealer.email %>)</p>
+<% if (typeof employeeUser !== 'undefined' && employeeUser) { %><p class="muted">Signed in as <strong><%= employeeUser.name %></strong> (employee — <%= typeof employeeAccessLabel !== 'undefined' && employeeAccessLabel ? employeeAccessLabel : 'Sell + buy' %>) — billing and settings are managed by the dealership owner.</p><% } %>
+<p class="muted small"><a href="/dashboard">← Back to dashboard</a> · <a href="/change-password">Change password</a></p>
+
+<% if (typeof notice !== 'undefined' && notice) { %><p class="alert ok"><%= notice %></p><% } %>
+<% if (typeof error !== 'undefined' && error) { %><p class="alert error"><%= error %></p><% } %>
+<% if (typeof mustChangePassword !== 'undefined' && mustChangePassword) { %>
+  <p class="alert warn"><strong>You're using a temporary password.</strong> <a href="/change-password">Set a new password</a> to secure your account.</p>
+<% } %>
+
+<% if (typeof isOwner !== 'undefined' && isOwner && (dealer.legal_name || dealer.ein || dealer.company_type)) { %>
+<section class="panel">
+  <h2>Business verification</h2>
+  <p class="muted small">The paperwork behind your member ID — verified at approval. Read-only; contact TradeAutoX if anything needs updating.</p>
+  <p>Legal name: <strong><%= dealer.legal_name || '—' %></strong><% if (dealer.dba) { %><br>DBA: <%= dealer.dba %><% } %><br>Company type: <%= dealer.company_type || '—' %> · EIN: <%= dealer.ein || '—' %><% if (dealer.auction_access_id) { %><br>AuctionACCESS ID: <%= dealer.auction_access_id %><% } %></p>
+</section>
+<% } %>
+
+<section class="panel" id="account">
+  <h2>Dealership address</h2>
+  <p class="muted small">Your ZIP powers radius search on the board and decides which live auctions can alert you (alerts are opt-in below). Your street address appears on deal sheets so buyers know where to pick up.</p>
+  <% if (typeof isOwner !== 'undefined' && isOwner) { %>
+  <form class="form" method="post" action="/dashboard/zip">
+    <div class="row">
+      <label>Street address
+        <input name="address" value="<%= dealer.address || '' %>" autocomplete="street-address">
+      </label>
+    </div>
+    <div class="row">
+      <label>City
+        <input name="city" value="<%= dealer.city || '' %>" autocomplete="address-level2">
+      </label>
+      <label>State
+        <input name="state" maxlength="2" value="<%= dealer.state || '' %>" autocomplete="address-level1" placeholder="GA">
+      </label>
+      <label>ZIP code
+        <input name="zip" inputmode="numeric" maxlength="5" value="<%= dealer.zip || '' %>" placeholder="e.g. 30339">
+      </label>
+    </div>
+    <button class="btn btn-sm" type="submit">Save address</button>
+  </form>
+  <% } else { %>
+  <p class="muted">Address is managed by the dealership owner.</p>
+  <% } %>
+</section>
+
+<% if (typeof isOwner !== 'undefined' && isOwner) { %>
+<section class="panel">
+  <h2>Live auction alerts</h2>
+  <p class="muted small">Say yes and we'll notify you — in the app and by email — the moment another dealer near you starts a live auction. Leave it off and you won't hear about new auctions (outbid, won, and sold notices on your own deals always come through).</p>
+  <form class="form" method="post" action="/dashboard/live-auction-alerts">
+    <label>Notify me when a live auction starts near me
+      <select name="enabled">
+        <option value="0"<%= dealer.notify_live_auctions ? '' : ' selected' %>>Off — don't alert me</option>
+        <option value="1"<%= dealer.notify_live_auctions ? ' selected' : '' %>>On — alert me when a dealer near me goes live</option>
+      </select>
+    </label>
+    <button class="btn btn-sm" type="submit">Save</button>
+  </form>
+</section>
+<% } %>
+
+<section class="panel">
+  <h2>Membership</h2>
+  <% if (dealer.status === 'pending') { %>
+    <p class="alert warn"><strong>Application under review.</strong> We verify every wholesale license before activation. You'll be able to activate your membership once approved.</p>
+  <% } else if (dealer.status === 'rejected') { %>
+    <p class="alert error">This application was not approved. Please contact support.</p>
+  <% } else if (dealer.membership_status === 'active') { %>
+    <p class="alert ok"><strong>Active member.</strong> Your $599/month membership is current.</p>
+    <% if (typeof isOwner !== 'undefined' && isOwner) { %>
+    <form method="post" action="/billing/portal" style="display:inline">
+      <button class="btn btn-sm" type="submit">Manage billing</button>
+    </form>
+    <p class="muted small">Update your card, view invoices, or cancel from the secure billing portal.</p>
+    <% } else { %>
+    <p class="muted small">Billing is managed by the dealership owner.</p>
+    <% } %>
+  <% } else if (dealer.membership_status === 'past_due') { %>
+    <p class="alert error"><strong>Payment past due.</strong> Your last $599 charge failed and Stripe is retrying your card. You can keep trading meanwhile, but update your payment method soon — if the retries run out, your subscription ends and your access is paused.</p>
+    <% if (typeof isOwner !== 'undefined' && isOwner) { %>
+    <form method="post" action="/billing/portal" style="display:inline">
+      <button class="btn btn-sm" type="submit">Update payment method</button>
+    </form>
+    <% } else { %>
+    <p class="muted small">Billing is managed by the dealership owner.</p>
+    <% } %>
+  <% } else { %>
+    <p><strong>You're approved!</strong> Activate your membership to start buying and selling — first 30 days free, then $599/month.</p>
+    <% if (typeof isOwner !== 'undefined' && isOwner) { %>
+    <% if (stripeConfigured) { %>
+      <form method="post" action="/billing/checkout">
+        <button class="btn" type="submit">Start free 30-day trial</button>
+      </form>
+    <% } else { %>
+      <p class="alert warn">Online billing isn't configured on this server yet. Contact the site administrator to activate.</p>
+    <% } %>
+    <% } else { %>
+    <p class="muted small">Membership activation is handled by the dealership owner.</p>
+    <% } %>
+  <% } %>
+</section>
+
+<% if (typeof isOwner !== 'undefined' && isOwner && dealer.member_number && typeof referralLink !== 'undefined' && referralLink) { %>
+<section class="panel" id="referrals">
+  <h2>Referrals — earn a free month</h2>
+  <p class="muted small">Share your link with another licensed dealer. When they finish their 30-day trial and pay their first month, you get a free month ($599) off your membership — one free month per dealer who pays.</p>
+  <label>Your referral link
+    <input id="referral-link" readonly value="<%= referralLink %>" onclick="this.select()">
+  </label>
+  <button class="btn btn-sm" type="button" onclick="if (navigator.clipboard) { navigator.clipboard.writeText(document.getElementById('referral-link').value); this.textContent = 'Copied!'; }">Copy link</button>
+  <p><strong><%= referralCounts.earned %> free month<%= referralCounts.earned === 1 ? '' : 's' %> earned</strong> · <%= referralCounts.pending %> referral<%= referralCounts.pending === 1 ? '' : 's' %> pending</p>
+  <% if (typeof myReferrals !== 'undefined' && myReferrals.length) { %>
+    <div class="table-scroll"><table class="table">
+      <tr><th>Dealer</th><th>Referred</th><th>Reward</th></tr>
+      <% myReferrals.forEach(r => { %>
+        <tr>
+          <td><%= r.referred_name %> (ID <%= r.referred_number || '—' %>)</td>
+          <td><%= new Date(r.created_at + 'Z').toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' }) %></td>
+          <td><%= r.status === 'earned' ? 'Earned — free month applied' : (r.status === 'pending_grant' ? 'Paid — free month on its way' : 'Pending — they haven\u2019t paid yet') %></td>
+        </tr>
+      <% }) %>
+    </table></div>
+  <% } else { %>
+    <p class="muted">No referrals yet.</p>
+  <% } %>
+</section>
+<% } %>
+
+<% if (typeof isOwner !== 'undefined' && isOwner) { %>
+<section class="panel">
+  <h2>Employee logins</h2>
+  <p class="muted small">Let people at your dealership sign in with their own email. Give each person the access they need — sell only, buy only, or both. Nobody but you touches billing, your address, or other employees.</p>
+  <form class="form" method="post" action="/dashboard/employee-logins">
+    <label>Employee logins
+      <select name="enabled">
+        <option value="0"<%= dealer.employee_logins_enabled ? '' : ' selected' %>>Off — owner only</option>
+        <option value="1"<%= dealer.employee_logins_enabled ? ' selected' : '' %>>On — employees can sign in</option>
+      </select>
+    </label>
+    <button class="btn btn-sm" type="submit">Save</button>
+  </form>
+  <% if (dealer.employee_logins_enabled) { %>
+    <form class="form" method="post" action="/dashboard/employees">
+      <div class="row">
+        <label>Name<input name="name" placeholder="e.g. Sam Carter" required></label>
+        <label>Email<input name="email" type="email" placeholder="sam@yourdealership.com" required></label>
+        <label>Temporary password<input name="temp_password" type="password" placeholder="At least 8 characters" required></label>
+        <label>Access
+          <select name="access_level">
+            <option value="both" selected>Both — sell + buy</option>
+            <option value="sell">Sell only</option>
+            <option value="buy">Buy only</option>
+          </select>
+        </label>
+      </div>
+      <button class="btn btn-sm" type="submit">Add employee</button>
+    </form>
+    <p class="muted small">They'll set their own password the first time they sign in. Share the temporary password with them directly.</p>
+    <% if (typeof employees !== 'undefined' && employees.length) { %>
+      <div class="table-scroll"><table class="table">
+        <tr><th>Name</th><th>Email</th><th>Access</th><th>Status</th><th></th></tr>
+        <% employees.forEach(u => { %>
+          <tr>
+            <td><%= u.name %></td>
+            <td><%= u.email %></td>
+            <td>
+              <form method="post" action="/dashboard/employees/<%= u.id %>/access" style="display:inline">
+                <select name="access_level" onchange="this.form.submit()" title="Change what <%= u.name %> can do">
+                  <option value="both"<%= (u.access_level || 'both') === 'both' ? ' selected' : '' %>>Both</option>
+                  <option value="sell"<%= u.access_level === 'sell' ? ' selected' : '' %>>Sell only</option>
+                  <option value="buy"<%= u.access_level === 'buy' ? ' selected' : '' %>>Buy only</option>
+                </select>
+              </form>
+            </td>
+            <td><%= u.active ? 'Active' : 'Off' %><% if (u.must_change_password) { %> · temp password<% } %></td>
+            <td>
+              <form method="post" action="/dashboard/employees/<%= u.id %>/toggle" style="display:inline">
+                <button class="btn btn-xs btn-ghost" type="submit"><%= u.active ? 'Switch off' : 'Switch on' %></button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </table></div>
+    <% } else { %>
+      <p class="muted">No employees yet.</p>
+    <% } %>
+  <% } %>
+</section>
+<% } %>
+
+<%- include('partials/footer') %>

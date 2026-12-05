@@ -50,6 +50,7 @@ if ('serviceWorker' in navigator) {
         <a href="/auctions">Live auctions</a>
         <% if (typeof canSell === 'undefined' || canSell) { %><a href="/listings/new">Sell a vehicle</a><% } %>
         <a href="/dashboard">Dashboard</a>
+        <a href="/settings">Settings</a>
         <a href="/logout">Log out</a>
       <% } else if (isAdmin) { %>
         <a href="/admin">Admin</a>
