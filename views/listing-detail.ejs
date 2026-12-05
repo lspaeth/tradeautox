@@ -16,6 +16,7 @@
 <% } %>
 
 <h1><%= listing.year %> <%= listing.make %> <%= listing.model %></h1>
+<% if (listing.lane === 'retail_old_age') { %><p><span class="lane-badge lg">🏁 RETAIL OLD AGE — LET 'ER RIP · fixed price, first buyer wins</span></p><% } %>
 <% if (listing.verification_report) { %>
   <p><span class="verified-badge">✓ Verified</span> <span class="muted small">Seller provided a diagnostic verification report — <a href="<%= listing.verification_report %>" target="_blank" rel="noopener">view report</a></span></p>
 <% } %>

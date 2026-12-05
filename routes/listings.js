@@ -33,7 +33,7 @@ router.get('/', (req, res, next) => {
   if (req.session.admin || req.session.dealerId) return requireMemberOrAdmin(req, res, next);
   return require('./public').renderPublicIndex(req, res);
 }, (req, res) => {
-  const { make, max_price, radius, zip, search_type, member_number } = req.query;
+  const { make, max_price, radius, zip, search_type, member_number, lane } = req.query;
   const { cleanZip, isValidZip, distanceMiles } = require('../lib/geo');
   const { currentDealer, BOARD_ACCESS_STATUSES } = require('../lib/auth');
   const viewer = currentDealer(req);
@@ -51,7 +51,7 @@ router.get('/', (req, res, next) => {
     partnerIds = db.listTradePartners(viewer.id).map((p) => p.id);
   }
 
-  const baseFilters = { make: (make || '').trim(), maxPrice: max_price || null };
+  const baseFilters = { make: (make || '').trim(), maxPrice: max_price || null, lane: lane === 'retail_old_age' ? 'retail_old_age' : null };
   // When the toggle is ON, the partner filter applies on top of every search
   // type (searchListings treats an empty dealerIds list as "match nothing").
   const partnerFilter = partnersOnly ? { dealerIds: partnerIds } : {};
@@ -123,7 +123,7 @@ router.get('/', (req, res, next) => {
     idDealer,
     idLookup,
     partnerCount,
-    filters: { make: make || '', max_price: max_price || '', radius: radius || '', zip: zip || '', member_number: member_number || '' },
+    filters: { make: make || '', max_price: max_price || '', radius: radius || '', zip: zip || '', member_number: member_number || '', lane: lane || '' },
   });
 });
 

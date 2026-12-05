@@ -278,6 +278,15 @@ for (const col of ['color', 'title_status']) {
   }
 }
 
+// Best-effort migration: listing lane — 'standard' or 'retail_old_age'
+// (the Let 'er Rip fixed-price lane, chosen by the seller in a dropdown
+// when listing; Dec 5, 2026).
+try {
+  db.exec(`ALTER TABLE listings ADD COLUMN lane TEXT NOT NULL DEFAULT 'standard'`);
+} catch (e) {
+  if (!/duplicate column name/i.test(String(e.message))) throw e;
+}
+
 // Best-effort migrations: driver's-license scan check at signup. Only the
 // barcode's extracted text fields + computed check results are stored — the
 // license image itself is decoded in the applicant's browser and never
@@ -586,10 +595,10 @@ const deleteDealer = (id) => db.prepare(`DELETE FROM dealers WHERE id = ?`).run(
 // ---- listings ----
 const createListing = (l) => db.prepare(`
   INSERT INTO listings (dealer_id, make, model, year, vin, mileage, price, description, verification_report, status,
-    trim, body_style, drivetrain, engine, transmission, fuel, doors, color, title_status)
+    trim, body_style, drivetrain, engine, transmission, fuel, doors, color, title_status, lane)
   VALUES (@dealer_id, @make, @model, @year, @vin, @mileage, @price, @description, @verification_report, @status,
-    @trim, @body_style, @drivetrain, @engine, @transmission, @fuel, @doors, @color, @title_status)
-`).run({ color: null, title_status: null, status: 'active', ...l });
+    @trim, @body_style, @drivetrain, @engine, @transmission, @fuel, @doors, @color, @title_status, @lane)
+`).run({ color: null, title_status: null, status: 'active', lane: 'standard', ...l });
 
 // Edit a listing's details (draft or live). Status is untouched — a draft
 // stays a draft, a live listing stays live. Dealer-scoped: a dealer can
@@ -599,7 +608,7 @@ const updateListing = (id, dealerId, l) => db.prepare(`
     mileage = @mileage, price = @price, description = @description,
     trim = @trim, body_style = @body_style, drivetrain = @drivetrain,
     engine = @engine, transmission = @transmission, fuel = @fuel,
-    doors = @doors, color = @color, title_status = @title_status
+    doors = @doors, color = @color, title_status = @title_status, lane = @lane
   WHERE id = @id AND dealer_id = @dealer_id
 `).run({ id, dealer_id: dealerId, ...l });
 
@@ -668,7 +677,7 @@ const getListingPhotoCounts = (listingId) => {
   return { total: row.total, exterior: row.exterior, interior: row.interior };
 };
 
-function searchListings({ make, maxPrice, memberNumber, dealerIds }) {
+function searchListings({ make, maxPrice, memberNumber, dealerIds, lane }) {
   // A partner filter with no partners matches nothing (avoids `IN ()`).
   if (dealerIds && !dealerIds.length) return [];
   let sql = `
@@ -678,6 +687,7 @@ function searchListings({ make, maxPrice, memberNumber, dealerIds }) {
     WHERE l.status = 'active' AND d.status = 'approved' AND d.membership_status IN ('active', 'past_due')`;
   const params = [];
   if (make) { sql += ` AND lower(l.make) LIKE ?`; params.push(`%${make.toLowerCase()}%`); }
+  if (lane) { sql += ` AND l.lane = ?`; params.push(lane); }
   if (maxPrice) { sql += ` AND l.price <= ?`; params.push(Number(maxPrice)); }
   if (memberNumber) { sql += ` AND d.member_number = ?`; params.push(Number(memberNumber)); }
   if (dealerIds && dealerIds.length) {
