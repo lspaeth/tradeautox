@@ -22,6 +22,7 @@
 <nav class="bubble-grid" aria-label="Dashboard">
   <a class="bubble" href="/listings"><span class="b-icon">🔎</span><span class="b-label">Browse Inventory</span><span class="b-sub">The board</span></a>
   <a class="bubble hot" href="/auctions"><span class="b-icon">⚡</span><span class="b-label">Live Auctions</span><span class="b-sub">Bid live now</span></a>
+  <a class="bubble hot" href="/listings?lane=retail_old_age"><span class="b-icon">🏁</span><span class="b-label">Retail Old Age</span><span class="b-sub">Fixed price</span></a>
   <% if (typeof canSell === 'undefined' || canSell) { %><a class="bubble" href="/listings/new"><span class="b-icon">＋</span><span class="b-label">List a Car</span><span class="b-sub">Post inventory</span></a><% } %>
   <% if (typeof canSell === 'undefined' || canSell) { %><a class="bubble" href="/auctions/new"><span class="b-icon">🔨</span><span class="b-label">Start an Auction</span><span class="b-sub">Go live</span></a><% } %>
   <a class="bubble" href="#my-listings"><span class="b-icon">🚗</span><span class="b-label">My Listings</span><span class="b-sub">Your cars</span></a>
