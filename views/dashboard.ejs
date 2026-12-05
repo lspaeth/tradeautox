@@ -1,4 +1,8 @@
 <%- include('partials/header') %>
+<style>
+  /* Dashboard uses the full screen — no narrow column on wide monitors. */
+  main.wrap { max-width: 1520px; }
+</style>
 
 <h1>Dashboard</h1>
 <p class="muted"><%= dealer.dealership_name %> — <%= dealer.contact_name %> (<%= dealer.email %>)</p>
