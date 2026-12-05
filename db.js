@@ -1085,11 +1085,12 @@ const markNotificationsRead = (dealerId) =>
 // Both are approved + active, never billed, protected from suspend/remove,
 // and their listings are flagged as demo on the board.
 const DEMO_DEALER_EMAIL = 'demo@tradeautox.com';
-const DEMO_DEALER_EMAILS = ['demo@tradeautox.com', 'demo1@tradeautox.com'];
+const DEMO_DEALER_EMAILS = ['demo@tradeautox.com', 'demo1@tradeautox.com', 'demomaster@tradeautox.com'];
 const isDemoDealerEmail = (email) => DEMO_DEALER_EMAILS.includes(email);
 const DEMO_DEALERS = [
   { email: 'demo@tradeautox.com', dealership_name: 'TradeAutoX (demo)', contact_name: 'TradeAutoX' },
   { email: 'demo1@tradeautox.com', dealership_name: 'TradeAutoX (demo 1)', contact_name: 'Mike Zimmerman' },
+  { email: 'demomaster@tradeautox.com', dealership_name: 'TradeAutoX (demo master)', contact_name: 'Louis Spaeth' },
 ];
 async function ensureDemoDealer() {
   const bcrypt = require('bcryptjs');
