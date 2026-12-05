@@ -56,6 +56,10 @@ router.get('/', requireLogin, (req, res) => {
     listings,
     notifications,
     myAuctions,
+    freshest: db.searchListings({})
+      .filter((l) => l.dealer_id !== dealer.id)
+      .slice(0, 5)
+      .map((l) => ({ ...l, photo: (db.getListingPhotos(l.id)[0] || {}).path || null })),
     liveNearMe,
     tradePartners: db.listTradePartners(dealer.id),
     wants: db.listWants(dealer.id).map((w) => ({ ...w, label: wantLabel(w) })),

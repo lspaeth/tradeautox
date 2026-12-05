@@ -16,6 +16,9 @@
 <% } %>
 <p class="muted small"><a href="/change-password">Change password</a></p>
 
+<div class="dash-layout">
+<div class="dash-main">
+
 <nav class="bubble-grid" aria-label="Dashboard">
   <a class="bubble" href="/listings"><span class="b-icon">🔎</span><span class="b-label">Browse Inventory</span><span class="b-sub">The board</span></a>
   <a class="bubble hot" href="/auctions"><span class="b-icon">⚡</span><span class="b-label">Live Auctions</span><span class="b-sub">Bid live now</span></a>
@@ -122,5 +125,30 @@
     </table></div>
   <% } %>
 </section>
+
+
+</div>
+
+<aside class="dash-side">
+  <section class="panel">
+    <h2>Freshest on the board</h2>
+    <p class="muted small">The 5 newest units to hit the site.</p>
+    <% if (typeof freshest === 'undefined' || !freshest.length) { %>
+      <p class="muted">Nothing new yet — check back soon.</p>
+    <% } else { %>
+      <% freshest.forEach(f => { %>
+        <a class="fresh-item" href="/listings/<%= f.id %>">
+          <% if (f.photo) { %><img src="<%= f.photo %>" alt=""><% } else { %><span class="fresh-nophoto">🚗</span><% } %>
+          <span class="fresh-text">
+            <strong><%= f.year %> <%= f.make %> <%= f.model %><% if (f.trim) { %> <%= f.trim %><% } %></strong>
+            <span class="muted small"><%= fmtMoney(f.price) %><% if (f.mileage) { %> · <%= Number(f.mileage).toLocaleString('en-US') %> mi<% } %> · <%= f.dealership_name %></span>
+          </span>
+        </a>
+      <% }) %>
+    <% } %>
+    <p><a class="btn btn-sm btn-ghost" href="/listings">Browse all inventory</a></p>
+  </section>
+</aside>
+</div>
 
 <%- include('partials/footer') %>
