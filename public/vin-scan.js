@@ -217,13 +217,14 @@
     }
 
     // VIN door-jamb stickers carry the VIN as a Code 39 barcode (some use
-    // Code 128, newer GM labels use a square DataMatrix code). Restricting
+    // Code 128; newer GM labels use a QR code — Dec 5, 2026 fix after a
+    // 2026 Enclave label wouldn't scan). Restricting
     // the decoder to those formats with TRY_HARDER is what makes live
     // phone-camera decoding reliable — the default all-formats reader
     // misses most frames. The @zxing/browser 0.1.5 UMD build doesn't
     // export DecodeHintType, so fall back to the numeric hint keys
     // (verified against the bundle: POSSIBLE_FORMATS=2, TRY_HARDER=3,
-    // CODE_39=2, CODE_128=4, DATA_MATRIX=5).
+    // CODE_39=2, CODE_128=4, DATA_MATRIX=5, QR_CODE=11).
     function makeReader() {
       var ZX = global.ZXingBrowser;
       var hints = null;
@@ -232,7 +233,7 @@
         var BF = ZX.BarcodeFormat || {};
         hints = new Map();
         hints.set(DHT.POSSIBLE_FORMATS != null ? DHT.POSSIBLE_FORMATS : 2,
-          [BF.CODE_39 != null ? BF.CODE_39 : 2, BF.CODE_128 != null ? BF.CODE_128 : 4, BF.DATA_MATRIX != null ? BF.DATA_MATRIX : 5]);
+          [BF.CODE_39 != null ? BF.CODE_39 : 2, BF.CODE_128 != null ? BF.CODE_128 : 4, BF.DATA_MATRIX != null ? BF.DATA_MATRIX : 5, BF.QR_CODE != null ? BF.QR_CODE : 11]);
         hints.set(DHT.TRY_HARDER != null ? DHT.TRY_HARDER : 3, true);
       } catch (e) { hints = null; }
       // 0.1.5's BrowserMultiFormatReader forwards (hints, interval) to a
@@ -307,7 +308,7 @@
         if (global.BarcodeDetector && global.BarcodeDetector.getSupportedFormats) {
           try {
             var supported = await global.BarcodeDetector.getSupportedFormats();
-            var want = ['code_39', 'code_128', 'data_matrix'].filter(function (f) { return supported.indexOf(f) >= 0; });
+            var want = ['code_39', 'code_128', 'data_matrix', 'qr_code'].filter(function (f) { return supported.indexOf(f) >= 0; });
             if (want.length) {
               var detector = new global.BarcodeDetector({ formats: want });
               var stream = await openStream(constraints);
