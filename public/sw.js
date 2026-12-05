@@ -1,5 +1,7 @@
 // TradeAutoX service worker — cache the app shell, pass everything else through.
-const CACHE = 'tradeautox-shell-v1';
+// v2 (Dec 5, 2026): styles.css is network-first so design changes show up
+// immediately instead of being stuck behind the old cached copy.
+const CACHE = 'tradeautox-shell-v2';
 const SHELL = ['/styles.css', '/logo.png', '/icon-192.png', '/icon-512.png', '/manifest.json'];
 
 self.addEventListener('install', (event) => {
@@ -33,7 +35,9 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       }).catch(() => cached);
-      // Shell assets: serve cache first, fall back to network. Pages: network first.
+      // styles.css: network first (design must never be stale), cache as
+      // offline fallback. Other shell assets: cache first. Pages: network first.
+      if (url.pathname === '/styles.css') return network.then((res) => res).catch(() => cached);
       return SHELL.includes(url.pathname) ? (cached || network) : network.then((res) => res).catch(() => cached);
     })
   );
