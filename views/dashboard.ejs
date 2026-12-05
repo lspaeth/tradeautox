@@ -22,8 +22,8 @@
   <% if (typeof canSell === 'undefined' || canSell) { %><a class="bubble" href="/listings/new"><span class="b-icon">＋</span><span class="b-label">List a Car</span><span class="b-sub">Post inventory</span></a><% } %>
   <% if (typeof canSell === 'undefined' || canSell) { %><a class="bubble" href="/auctions/new"><span class="b-icon">🔨</span><span class="b-label">Start an Auction</span><span class="b-sub">Go live</span></a><% } %>
   <a class="bubble" href="#my-listings"><span class="b-icon">🚗</span><span class="b-label">My Listings</span><span class="b-sub">Your cars</span></a>
-  <a class="bubble" href="#wants"><span class="b-icon">🎯</span><span class="b-label">Wants</span><span class="b-sub">Cars you're hunting</span></a>
-  <a class="bubble" href="#trade-partners"><span class="b-icon">🤝</span><span class="b-label">Trade Partners</span><span class="b-sub">Dealers you follow</span></a>
+  <a class="bubble" href="/wants"><span class="b-icon">🎯</span><span class="b-label">Wants</span><span class="b-sub">Cars you're hunting</span></a>
+  <a class="bubble" href="/settings#trade-partners"><span class="b-icon">🤝</span><span class="b-label">Trade Partners</span><span class="b-sub">Dealers you follow</span></a>
   <% if (typeof isOwner !== 'undefined' && isOwner && typeof referralLink !== 'undefined' && referralLink) { %><a class="bubble" href="/settings#referrals"><span class="b-icon">🎁</span><span class="b-label">Referrals</span><span class="b-sub">Earn a free month</span></a><% } %>
   <a class="bubble" href="/settings"><span class="b-icon">⚙️</span><span class="b-label">Settings</span><span class="b-sub">Address, billing, team</span></a>
 </nav>
@@ -68,91 +68,7 @@
 </section>
 
 
-<section class="panel" id="trade-partners">
-  <h2>Trade Partners <a class="btn btn-sm btn-ghost" href="/listings?search_type=partners">View their inventory</a></h2>
-  <p class="muted small">Follow the dealers you trade with regularly. Add them by their member ID, then filter the board to just their inventory.</p>
-  <form class="form" method="post" action="/dashboard/trade-partners">
-    <div class="row">
-      <label>Dealer ID
-        <input name="member_number" inputmode="numeric" placeholder="e.g. 1001">
-      </label>
-    </div>
-    <button class="btn btn-sm" type="submit">Add trade partner</button>
-  </form>
-  <% if (typeof tradePartners === 'undefined' || !tradePartners.length) { %>
-    <p class="muted">No trade partners yet.</p>
-  <% } else { %>
-    <div class="table-scroll"><table class="table">
-      <tr><th>ID</th><th>Dealership</th><th>Location</th><th></th></tr>
-      <% tradePartners.forEach(p => { %>
-        <tr>
-          <td><%= p.member_number %></td>
-          <td><%= p.dealership_name %></td>
-          <td><%= [p.city, p.state].filter(Boolean).join(', ') || '—' %></td>
-          <td>
-            <a class="btn btn-xs btn-ghost" href="/listings?search_type=id&amp;member_number=<%= p.member_number %>">View inventory</a>
-            <form method="post" action="/dashboard/trade-partners/<%= p.id %>/remove" style="display:inline">
-              <button class="btn btn-xs btn-ghost" type="submit">Remove</button>
-            </form>
-          </td>
-        </tr>
-      <% }) %>
-    </table></div>
-  <% } %>
-</section>
 
-<section class="panel" id="wants">
-  <h2>Wants — cars you're hunting</h2>
-  <p class="muted small">Save a search and we'll ping you here and by email the moment a matching vehicle lists. Private — only you see your Wants.</p>
-  <form class="form" method="post" action="/dashboard/wants">
-    <div class="row">
-      <label>Make *
-        <input name="make" placeholder="e.g. Chevrolet" required>
-      </label>
-      <label>Model
-        <input name="model" placeholder="e.g. Silverado 1500">
-      </label>
-    </div>
-    <div class="row">
-      <label>Year from
-        <input name="year_min" inputmode="numeric" maxlength="4" placeholder="e.g. 2020">
-      </label>
-      <label>Year to
-        <input name="year_max" inputmode="numeric" maxlength="4" placeholder="e.g. 2024">
-      </label>
-      <label>Max price
-        <input name="max_price" inputmode="numeric" placeholder="e.g. 35000">
-      </label>
-      <label>Radius
-        <select name="radius_miles">
-          <option value="25">25 miles</option>
-          <option value="50" selected>50 miles</option>
-          <option value="100">100 miles</option>
-          <option value="250">250 miles</option>
-          <option value="">Anywhere</option>
-        </select>
-      </label>
-    </div>
-    <button class="btn btn-sm" type="submit">Save Want</button>
-  </form>
-  <% if (typeof wants === 'undefined' || !wants.length) { %>
-    <p class="muted">No Wants yet.</p>
-  <% } else { %>
-    <div class="table-scroll"><table class="table">
-      <tr><th>Want</th><th></th></tr>
-      <% wants.forEach(w => { %>
-        <tr>
-          <td><%= w.label %></td>
-          <td>
-            <form method="post" action="/dashboard/wants/<%= w.id %>/remove" style="display:inline">
-              <button class="btn btn-xs btn-ghost" type="submit">Remove</button>
-            </form>
-          </td>
-        </tr>
-      <% }) %>
-    </table></div>
-  <% } %>
-</section>
 
 
 

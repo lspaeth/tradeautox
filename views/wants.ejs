@@ -1,0 +1,66 @@
+<%- include('partials/header') %>
+<style>
+  main.wrap { max-width: 1520px; }
+</style>
+
+<h1>Wants</h1>
+<p class="muted"><%= dealer.dealership_name %> — <%= dealer.contact_name %> (<%= dealer.email %>)</p>
+<p class="muted small"><a href="/dashboard">← Back to dashboard</a></p>
+
+<% if (typeof notice !== 'undefined' && notice) { %><p class="alert ok"><%= notice %></p><% } %>
+<% if (typeof error !== 'undefined' && error) { %><p class="alert error"><%= error %></p><% } %>
+
+<section class="panel" id="wants">
+  <h2>Wants — cars you're hunting</h2>
+  <p class="muted small">Save a search and we'll ping you here and by email the moment a matching vehicle lists. Private — only you see your Wants.</p>
+  <form class="form" method="post" action="/dashboard/wants">
+    <div class="row">
+      <label>Make *
+        <input name="make" placeholder="e.g. Chevrolet" required>
+      </label>
+      <label>Model
+        <input name="model" placeholder="e.g. Silverado 1500">
+      </label>
+    </div>
+    <div class="row">
+      <label>Year from
+        <input name="year_min" inputmode="numeric" maxlength="4" placeholder="e.g. 2020">
+      </label>
+      <label>Year to
+        <input name="year_max" inputmode="numeric" maxlength="4" placeholder="e.g. 2024">
+      </label>
+      <label>Max price
+        <input name="max_price" inputmode="numeric" placeholder="e.g. 35000">
+      </label>
+      <label>Radius
+        <select name="radius_miles">
+          <option value="25">25 miles</option>
+          <option value="50" selected>50 miles</option>
+          <option value="100">100 miles</option>
+          <option value="250">250 miles</option>
+          <option value="">Anywhere</option>
+        </select>
+      </label>
+    </div>
+    <button class="btn btn-sm" type="submit">Save Want</button>
+  </form>
+  <% if (typeof wants === 'undefined' || !wants.length) { %>
+    <p class="muted">No Wants yet.</p>
+  <% } else { %>
+    <div class="table-scroll"><table class="table">
+      <tr><th>Want</th><th></th></tr>
+      <% wants.forEach(w => { %>
+        <tr>
+          <td><%= w.label %></td>
+          <td>
+            <form method="post" action="/dashboard/wants/<%= w.id %>/remove" style="display:inline">
+              <button class="btn btn-xs btn-ghost" type="submit">Remove</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+    </table></div>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

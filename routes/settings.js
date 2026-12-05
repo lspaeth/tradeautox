@@ -23,6 +23,7 @@ router.get('/', requireLogin, (req, res) => {
   };
   res.render('settings', {
     dealer,
+    tradePartners: db.listTradePartners(dealer.id),
     referralLink,
     myReferrals,
     referralCounts,

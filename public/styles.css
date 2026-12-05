@@ -382,11 +382,11 @@ main.wrap { padding-top: 28px; padding-bottom: 48px; }
 .partner-toggle.on:hover { background: var(--brand-dark); border-color: var(--brand-dark); color: #fff; }
 
 /* ---- dashboard bubbles (front-door navigation) ---- */
-.bubble-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 16px; margin: 22px 0 30px; }
+.bubble-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 20px; margin: 24px 0 34px; }
 .bubble { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #23262c, var(--card) 68%); border: 2px solid var(--line); color: var(--ink); text-decoration: none; text-align: center; padding: 14px; transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease; }
 .bubble:hover { border-color: var(--brand); transform: translateY(-3px) scale(1.03); box-shadow: 0 10px 26px rgba(225,6,0,.22); color: #fff; }
-.bubble .b-icon { font-size: 1.9rem; line-height: 1; }
-.bubble .b-label { font-weight: 800; font-size: .95rem; line-height: 1.15; }
-.bubble .b-sub { color: var(--muted); font-size: .72rem; line-height: 1.2; }
+.bubble .b-icon { font-size: 2.5rem; line-height: 1; }
+.bubble .b-label { font-weight: 800; font-size: 1.12rem; line-height: 1.15; }
+.bubble .b-sub { color: var(--muted); font-size: .8rem; line-height: 1.2; }
 .bubble.hot { border-color: var(--brand); background: radial-gradient(circle at 32% 28%, #3d0d09, #1a0b0a 70%); }
-@media (max-width: 520px) { .bubble-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; } .bubble .b-icon { font-size: 1.5rem; } .bubble .b-label { font-size: .82rem; } .bubble .b-sub { display: none; } }
+@media (max-width: 520px) { .bubble-grid { grid-template-columns: repeat(3, 1fr); gap: 14px; } .bubble .b-icon { font-size: 1.9rem; } .bubble .b-label { font-size: .92rem; } .bubble .b-sub { display: none; } }

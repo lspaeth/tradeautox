@@ -11,7 +11,12 @@ const router = express.Router();
 
 // Settings forms live on /settings but post here; send the dealer back to
 // the page they came from.
-const backTo = (req) => ((req.get('referer') || '').includes('/settings') ? '/settings' : '/dashboard');
+const backTo = (req) => {
+  const ref = req.get('referer') || '';
+  if (ref.includes('/settings')) return '/settings';
+  if (ref.includes('/wants')) return '/wants';
+  return '/dashboard';
+};
 
 router.get('/', requireLogin, (req, res) => {
   const dealer = db.getDealerById(req.session.dealerId);
@@ -165,7 +170,7 @@ router.post('/employees/:id/toggle', requireOwner, (req, res) => {
 router.post('/trade-partners', requireLogin, (req, res) => {
   const dealer = db.getDealerById(req.session.dealerId);
   if (!dealer) return res.redirect('/login');
-  const fail = (msg) => res.redirect('/dashboard?error=' + encodeURIComponent(msg));
+  const fail = (msg) => res.redirect(backTo(req) + '?error=' + encodeURIComponent(msg));
   const raw = (req.body.member_number || '').trim();
   const n = parseInt(raw, 10);
   if (!n) return fail('Enter a dealer ID to add.');
@@ -179,13 +184,13 @@ router.post('/trade-partners', requireLogin, (req, res) => {
     return fail(`${partner.dealership_name} (ID ${n}) is already one of your trade partners.`);
   }
   db.addTradePartner(dealer.id, partner.id);
-  res.redirect('/dashboard?notice=' + encodeURIComponent(`Added ${partner.dealership_name} (ID ${n}) to your trade partners.`));
+  res.redirect(backTo(req) + '?notice=' + encodeURIComponent(`Added ${partner.dealership_name} (ID ${n}) to your trade partners.`));
 });
 
 // Remove a trade partner.
 router.post('/trade-partners/:partnerId/remove', requireLogin, (req, res) => {
   db.removeTradePartner(req.session.dealerId, req.params.partnerId);
-  res.redirect('/dashboard?notice=' + encodeURIComponent('Trade partner removed.'));
+  res.redirect(backTo(req) + '?notice=' + encodeURIComponent('Trade partner removed.'));
 });
 
 // Save a Want (wish list): make + optional model, year range, max price,
@@ -195,7 +200,7 @@ router.post('/trade-partners/:partnerId/remove', requireLogin, (req, res) => {
 router.post('/wants', requireLogin, (req, res) => {
   const dealer = db.getDealerById(req.session.dealerId);
   if (!dealer) return res.redirect('/login');
-  const fail = (msg) => res.redirect('/dashboard?error=' + encodeURIComponent(msg));
+  const fail = (msg) => res.redirect(backTo(req) + '?error=' + encodeURIComponent(msg));
   const make = (req.body.make || '').trim();
   const model = (req.body.model || '').trim();
   const yearMin = parseInt(req.body.year_min, 10) || null;
@@ -212,14 +217,14 @@ router.post('/wants', requireLogin, (req, res) => {
   if (radiusRaw !== '' && radiusMiles == null) return fail('Pick a valid radius for your Want.');
   if (db.countWants(dealer.id) >= 10) return fail('You already have 10 Wants — remove one before adding another.');
   db.createWant(dealer.id, { make, model, yearMin, yearMax, maxPrice, radiusMiles });
-  res.redirect('/dashboard?notice=' + encodeURIComponent(
+  res.redirect(backTo(req) + '?notice=' + encodeURIComponent(
     `Want saved — we'll ping you when a ${make}${model ? ' ' + model : ''} lists${radiusMiles ? ` within ${radiusMiles} miles` : ''}.`));
 });
 
 // Remove a Want.
 router.post('/wants/:id/remove', requireLogin, (req, res) => {
   db.deleteWant(req.session.dealerId, req.params.id);
-  res.redirect('/dashboard?notice=' + encodeURIComponent('Want removed.'));
+  res.redirect(backTo(req) + '?notice=' + encodeURIComponent('Want removed.'));
 });
 
 module.exports = router;
