@@ -79,8 +79,8 @@
 <% } else if (currentDealer && !canManage && (typeof canBuy === 'undefined' || canBuy)) { %>
   <section class="panel">
     <h2>Buy this vehicle</h2>
-    <p class="muted small">No money moves through TradeAutoX. Pick how you'll pay, and a printable deal sheet goes to you and the seller.</p>
-    <form method="post" action="/listings/<%= listing.id %>/buy">
+    <p class="muted small">No money moves through TradeAutoX. Pick how you'll pay — you'll review the deal on the next screen before anything is final.</p>
+    <form method="get" action="/listings/<%= listing.id %>/buy-confirm">
       <div class="row">
         <label>How will you pay?
           <select name="method" required>
@@ -89,7 +89,7 @@
           </select>
         </label>
       </div>
-      <button class="btn" type="submit" onclick="return confirm('Buy this vehicle and notify the seller?')">Buy</button>
+      <button class="btn" type="submit">Buy</button>
     </form>
   </section>
 <% } %>

@@ -435,6 +435,29 @@ router.get('/:id', requireMemberOrAdmin, (req, res) => {
   });
 });
 
+// Buy confirmation page — a deliberate pause before the binding POST below,
+// so an accidental tap on Buy can't commit a dealer to a purchase.
+router.get('/:id/buy-confirm', requireMember, requireBuy, (req, res) => {
+  const listing = db.getListing(req.params.id);
+  if (!listing || listing.status !== 'active') return res.status(404).render('404');
+  const method = req.query.method;
+  if (!['wire', 'check'].includes(method)) {
+    return res.redirect(`/listings/${listing.id}?error=` + encodeURIComponent('Pick a payment method: wire or check upon pickup.'));
+  }
+  if (listing.dealer_id === req.dealer.id) {
+    return res.redirect(`/listings/${listing.id}?error=` + encodeURIComponent('You cannot buy your own listing.'));
+  }
+  if (db.getPurchaseIntent(listing.id)) {
+    return res.redirect(`/listings/${listing.id}?error=` + encodeURIComponent('This vehicle already has a pending sale.'));
+  }
+  const seller = db.getDealerById(listing.dealer_id);
+  const photos = db.getListingPhotos(listing.id);
+  res.render('buy-confirm', {
+    listing, seller, photos, method,
+    methodLabel: PAYMENT_METHODS[method] || method,
+  });
+});
+
 // Buy: a member dealer picks a payment method (wire or check on pickup).
 // Records the intent, then emails the printable deal sheet to BOTH buyer and
 // seller. No money moves through TradeAutoX — the deal closes directly

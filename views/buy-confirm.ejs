@@ -1,0 +1,37 @@
+<%- include('partials/header') %>
+
+<p><a href="/listings/<%= listing.id %>">&larr; Back to this vehicle</a></p>
+
+<h1>Review before you buy</h1>
+<p class="muted">Nothing is final yet. Check the details below — if it all looks right, confirm and the deal sheet goes to you and the seller.</p>
+
+<section class="panel">
+  <% if (photos.length) { %>
+    <div class="photo-grid">
+      <img src="<%= photos[0].path %>" alt="Vehicle photo">
+    </div>
+  <% } %>
+  <h2><%= listing.year %> <%= listing.make %> <%= listing.model %></h2>
+  <% if (listing.lane === 'retail_old_age') { %><p><span class="lane-badge lg">🏁 RETAIL OLD AGE · fixed price, first buyer wins</span></p><% } %>
+  <p class="price-lg"><%= fmtMoney(listing.price) %></p>
+  <dl class="specs">
+    <% if (listing.vin) { %><dt>VIN</dt><dd><%= listing.vin %></dd><% } %>
+    <% if (listing.mileage) { %><dt>Mileage</dt><dd><%= Number(listing.mileage).toLocaleString() %> mi</dd><% } %>
+    <% if (seller) { %><dt>Seller</dt><dd><%= seller.dealership_name %></dd><% } %>
+    <dt>You pay by</dt><dd><%= methodLabel %></dd>
+  </dl>
+</section>
+
+<div class="alert warn">
+  <strong>Confirming is a binding purchase.</strong> The seller gets your contact details and a printable deal sheet, and this vehicle comes off the board as sale pending. No money moves through TradeAutoX — you pay the seller directly by <%= methodLabel.toLowerCase() %>.
+</div>
+
+<form method="post" action="/listings/<%= listing.id %>/buy">
+  <input type="hidden" name="method" value="<%= method %>">
+  <div class="cta-row">
+    <button class="btn" type="submit">Confirm purchase — <%= fmtMoney(listing.price) %></button>
+    <a class="btn btn-ghost" href="/listings/<%= listing.id %>">Cancel — go back</a>
+  </div>
+</form>
+
+<%- include('partials/footer') %>
