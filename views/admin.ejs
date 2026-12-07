@@ -1,11 +1,48 @@
 <%- include('partials/header') %>
+<link rel="stylesheet" href="/admin.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Admin uses the full screen — no narrow column on wide monitors. */
+  main.wrap { max-width: 1400px; }
+</style>
 
-<h1>Admin panel</h1>
-<p><a class="btn btn-sm" href="/admin/listings/new">Post a demo vehicle</a> <span class="muted small">— list a vehicle under the TradeAutoX demo seller to show how it works.</span></p>
+<div class="admin">
+<div class="admin-shell">
+  <aside class="admin-side">
+    <nav class="admin-nav" aria-label="Admin">
+      <% if (paymentIssues.length) { %>
+        <a href="#payments">Payment problems <span class="nav-pill"><%= paymentIssues.length %></span></a>
+      <% } %>
+      <a href="#pending">Pending applications <% if (pending.length) { %><span class="nav-pill"><%= pending.length %></span><% } else { %><span class="nav-pill dark">0</span><% } %></a>
+      <a href="#resets">Password resets <% if (resets.length) { %><span class="nav-pill amber"><%= resets.length %></span><% } else { %><span class="nav-pill dark">0</span><% } %></a>
+      <a href="#admins">Admins</a>
+      <a href="#dealers">All dealers <span class="nav-pill dark"><%= members.length %></span></a>
+      <a href="#referrals">Referrals <span class="nav-pill dark"><%= referrals.length %></span></a>
+      <a href="#activity">Recent activity</a>
+    </nav>
+    <div class="admin-side-note">
+      <b>Admin</b>
+      Signed in as <%= adminEmail || '—' %>.
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <div class="admin-hero">
+      <h1>Admin <span class="red">panel</span></h1>
+      <p class="lede"><a class="btn btn-sm" href="/admin/listings/new">Post a demo vehicle</a> <span class="muted small">— list a vehicle under the TradeAutoX demo seller to show how it works.</span></p>
+    </div>
 
 <% if (paymentIssues.length) { %>
-<section class="panel">
-  <h2>⚠ Payment problems (<%= paymentIssues.length %>)</h2>
+<section class="panel" id="payments">
+  <div class="admin-banner">
+    <span class="ban-ic">⚠</span>
+    <div>
+      <b>Payment problems (<%= paymentIssues.length %>)</b>
+      <p>Past due = Stripe is retrying their card; the dealer keeps full board access meanwhile and is only locked out if the subscription ends. Inactive = the subscription ended and the dealer is locked out. You also get an email the moment a dealer flips to either one.</p>
+    </div>
+  </div>
   <div class="table-scroll"><table class="table">
     <tr><th>Dealership</th><th>Contact</th><th>Membership</th></tr>
     <% paymentIssues.forEach(d => { %>
@@ -16,12 +53,11 @@
       </tr>
     <% }) %>
   </table></div>
-  <p class="muted small">Past due = Stripe is retrying their card; the dealer keeps full board access meanwhile and is only locked out if the subscription ends. Inactive = the subscription ended and the dealer is locked out. You also get an email the moment a dealer flips to either one.</p>
 </section>
 <% } %>
 
-<section class="panel">
-  <h2>Pending applications (<%= pending.length %>)</h2>
+<section class="panel" id="pending">
+  <div class="sec-head"><h2>Pending applications</h2><span class="count-pill"><%= pending.length %></span></div>
   <% if (!pending.length) { %>
     <p class="muted">No pending applications.</p>
   <% } else { %>
@@ -67,8 +103,8 @@
   <% } %>
 </section>
 
-<section class="panel">
-  <h2>Password reset requests (<%= resets.length %>)</h2>
+<section class="panel" id="resets">
+  <div class="sec-head"><h2>Password reset requests</h2><span class="count-pill<%= resets.length ? '' : ' dark' %>"><%= resets.length %></span></div>
   <% if (!resets.length) { %>
     <p class="muted">No open requests.</p>
   <% } else { %>
@@ -91,8 +127,8 @@
   <% } %>
 </section>
 
-<section class="panel">
-  <h2>Admins</h2>
+<section class="panel" id="admins">
+  <div class="sec-head"><h2>Admins</h2></div>
   <div class="table-scroll"><table class="table">
     <tr><th>Email</th><th>Role</th><th>Added</th><th></th></tr>
     <tr>
@@ -146,8 +182,8 @@
   </form>
 </section>
 
-<section class="panel">
-  <h2>All dealers (<%= members.length %>)</h2>
+<section class="panel" id="dealers">
+  <div class="sec-head"><h2>All dealers</h2><span class="count-pill dark"><%= members.length %></span></div>
   <div class="table-scroll"><table class="table">
     <tr><th>ID</th><th>Dealership</th><th>Status</th><th>Membership</th><th>Stripe customer</th><th></th></tr>
     <% members.forEach(d => { %>
@@ -183,8 +219,8 @@
   <p class="muted small">Refunds: issue them in the <a href="https://dashboard.stripe.com/payments" target="_blank" rel="noopener">Stripe Dashboard → Payments</a>. Find the payment, click Refund. No code needed — this is handled natively by Stripe.</p>
 </section>
 
-<section class="panel">
-  <h2>Referrals (<%= referrals.length %>)</h2>
+<section class="panel" id="referrals">
+  <div class="sec-head"><h2>Referrals</h2><span class="count-pill dark"><%= referrals.length %></span></div>
   <p class="muted small">A referrer earns one free month ($599 credit on their next Stripe invoice) when a referred dealer finishes the 30-day trial and pays their first month. The credit is applied automatically by the Stripe webhook.</p>
   <% if (typeof referrals === 'undefined' || !referrals.length) { %>
     <p class="muted">No referrals yet.</p>
@@ -203,8 +239,8 @@
   <% } %>
 </section>
 
-<section class="panel">
-  <h2>Recent activity</h2>
+<section class="panel" id="activity">
+  <div class="sec-head"><h2>Recent activity</h2></div>
   <p class="muted small">Sign-ins (good and bad), password changes, Terms acceptances, and admin actions — newest first.</p>
   <% if (!activity.length) { %>
     <p class="muted">Nothing recorded yet.</p>
@@ -221,5 +257,9 @@
     </table></div>
   <% } %>
 </section>
+
+  </div>
+</div>
+</div>
 
 <%- include('partials/footer') %>

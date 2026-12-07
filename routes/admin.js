@@ -336,22 +336,12 @@ router.post('/resets/:id/issue', requireAdmin, async (req, res) => {
   db.setMustChangePassword(reset.dealer_id, 1);
   db.markPasswordResetUsed(reset.id);
   // Email the temp password too (skipped gracefully if SMTP isn't configured).
-  const { sendMail } = require('../lib/mail');
+  const { sendMail, tempPasswordEmail } = require('../lib/mail');
   let emailed = false;
   try {
     emailed = await sendMail({
       to: reset.email,
-      subject: 'Your TradeAutoX temporary password',
-      text:
-`Hi ${reset.contact_name},
-
-Your temporary TradeAutoX password is:
-
-${tempPassword}
-
-Log in at ${(process.env.BASE_URL || 'https://tradeautox-production.up.railway.app').replace(/\/$/, '')}/login and you'll be asked to choose a new password.
-
-— TradeAutoX`,
+      ...tempPasswordEmail(reset, tempPassword),
     });
   } catch (err) {
     console.error('[mail] temp password email failed:', err.message);
