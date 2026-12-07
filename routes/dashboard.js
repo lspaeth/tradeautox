@@ -5,7 +5,7 @@ const { requireLogin, requireOwner, isOwnerSession, currentDealerUser, canSell, 
 const { stripeConfigured } = require('../lib/stripe');
 const { cleanZip, isValidZip, distanceMiles } = require('../lib/geo');
 const { daysOnSite, daysOnSiteLabel, PAYMENT_METHODS } = require('../lib/listings');
-const { wantLabel, listingMatchesWant } = require('../lib/wants');
+const { wantLabel, listingMatchesWant, WANT_COLORS } = require('../lib/wants');
 
 const router = express.Router();
 
@@ -339,10 +339,10 @@ router.post('/trade-partners/:partnerId/remove', requireLogin, (req, res) => {
 });
 
 // Save a Want (wish list): make + optional model, year range, price range,
-// mileage range, radius around the dealer's own ZIP. Max 10 per dealer.
-// When a matching vehicle lists, the dealer gets an in-app alert + email
-// and the seller gets a match alert too (without ever learning who wants
-// the car); Wants are private and never shown to anyone else.
+// mileage range, color choices, radius around the dealer's own ZIP. Max 10
+// per dealer. When a matching vehicle lists, the dealer gets an in-app alert
+// + email and the seller gets a match alert too (without ever learning who
+// wants the car); Wants are private and never shown to anyone else.
 router.post('/wants', requireLogin, (req, res) => {
   const dealer = db.getDealerById(req.session.dealerId);
   if (!dealer) return res.redirect('/login');
@@ -356,6 +356,13 @@ router.post('/wants', requireLogin, (req, res) => {
   const maxPrice = num(req.body.max_price);
   const mileageMin = num(req.body.mileage_min);
   const mileageMax = num(req.body.mileage_max);
+  // Color checkboxes: one value per ticked box (a lone string when only one
+  // is ticked). Whitelist against the known list; none ticked = any color.
+  const rawColors = req.body.colors;
+  const picked = (Array.isArray(rawColors) ? rawColors : (rawColors ? [rawColors] : []))
+    .map((c) => String(c).trim().toLowerCase())
+    .filter((c) => WANT_COLORS.includes(c));
+  const colors = picked.length ? [...new Set(picked)].join(',') : null;
   const radiusRaw = (req.body.radius_miles || '').trim();
   const radiusMiles = radiusRaw === '' ? null
     : ([25, 50, 100, 250].includes(Number(radiusRaw)) ? Number(radiusRaw) : null);
@@ -371,7 +378,7 @@ router.post('/wants', requireLogin, (req, res) => {
   if (mileageMin && mileageMax && mileageMin > mileageMax) return fail("The min mileage can't be above the max mileage.");
   if (radiusRaw !== '' && radiusMiles == null) return fail('Pick a valid radius for your Want.');
   if (db.countWants(dealer.id) >= 10) return fail('You already have 10 Wants — remove one before adding another.');
-  db.createWant(dealer.id, { make, model, yearMin, yearMax, minPrice, maxPrice, mileageMin, mileageMax, radiusMiles });
+  db.createWant(dealer.id, { make, model, yearMin, yearMax, minPrice, maxPrice, mileageMin, mileageMax, radiusMiles, colors });
   res.redirect(backTo(req) + '?notice=' + encodeURIComponent(
     `Want saved — we'll ping you when a ${make}${model ? ' ' + model : ''} lists${radiusMiles ? ` within ${radiusMiles} miles` : ''}.`));
 });

@@ -1,6 +1,10 @@
 <%- include('partials/header') %>
 <style>
   main.wrap { max-width: 1520px; }
+  .form fieldset.colors { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px 10px; margin: 0 0 14px; }
+  .form fieldset.colors legend { font-weight: 700; padding: 0 6px; }
+  .form fieldset.colors .color-checks { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 4px; }
+  .form fieldset.colors label.check { margin-bottom: 6px; }
 </style>
 
 <h1>Wants</h1>
@@ -53,6 +57,14 @@
         </select>
       </label>
     </div>
+    <fieldset class="colors">
+      <legend>Colors <span class="muted small">(tick any — none means any color)</span></legend>
+      <div class="color-checks">
+        <% ['black', 'white', 'gray', 'silver', 'red', 'blue', 'green', 'brown', 'tan', 'gold', 'orange'].forEach(c => { %>
+          <label class="check"><input type="checkbox" name="colors" value="<%= c %>"> <%= c[0].toUpperCase() + c.slice(1) %></label>
+        <% }) %>
+      </div>
+    </fieldset>
     <button class="btn btn-sm" type="submit">Save Want</button>
   </form>
   <% if (typeof wants === 'undefined' || !wants.length) { %>
