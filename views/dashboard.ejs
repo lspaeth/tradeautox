@@ -5,10 +5,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   /* Dashboard uses the full screen — no narrow column on wide monitors. */
-  main.wrap { max-width: 1520px; }
+  /* Ticker hugs the red line under the header: no gap above it. */
+  main.wrap { max-width: 1520px; padding-top: 0; }
 </style>
 
 <div class="dash">
+  <!-- Ticker tape: first thing on the page, right under the header's red line. -->
+  <div class="ticker" aria-hidden="true"><div class="ticker-in"><% tickerItems.forEach(t => { %><span><% if (t.tag) { %><b class="<%= t.cls %>"><%= t.tag %></b><% } %> <%= t.text %></span><% }) %></div></div>
 <div class="dash-shell">
   <aside class="dash-side">
     <nav class="dash-nav" aria-label="Dashboard">
@@ -56,8 +59,6 @@
         </div>
       </div>
     </div>
-
-    <div class="ticker" aria-hidden="true"><div class="ticker-in"><% tickerItems.forEach(t => { %><span><% if (t.tag) { %><b class="<%= t.cls %>"><%= t.tag %></b><% } %> <%= t.text %></span><% }) %></div></div>
 
     <div class="stats">
       <div class="stat hot">
@@ -473,9 +474,22 @@
     setTimeout(function () { t.remove(); }, 4200);
   }
 
-  // Ticker: duplicate the items so the scroll loops seamlessly.
+  // Ticker: repeat the items so the strip spans the screen and the scroll
+  // loops seamlessly. Pace matches Mike's concept: ~57px/s (46s over a
+  // ~2,600px set). The duration is set from the measured width, so the live
+  // tape moves at the concept's speed no matter how much is on the board —
+  // a short board would otherwise crawl at the fixed 46s. 46s stays as the
+  // no-JS fallback in dashboard.css.
   var tin = document.querySelector('.ticker-in');
-  if (tin) tin.innerHTML += tin.innerHTML;
+  if (tin) {
+    var copies = 1;
+    while (tin.scrollWidth < window.innerWidth * 2 && copies < 8) {
+      tin.innerHTML += tin.innerHTML;
+      copies *= 2;
+    }
+    var halfW = tin.scrollWidth / 2;
+    if (halfW > 0) tin.style.animationDuration = (halfW / 57).toFixed(1) + 's';
+  }
 
   // Stat count-up (final values are already in the HTML, so no-JS still shows real numbers).
   document.querySelectorAll('.stat .num[data-count]').forEach(function (el) {

@@ -306,7 +306,7 @@
 .dash .hero h1 { font-size: clamp(30px, 6vw, 46px); }
 .dash .hero p.lede { font-size: 17px; }
 
-/* Ticker sits tight under the hero; stats follow with air around them. */
+/* Ticker sits right under the header's red line, at the top of the page. */
 .dash .ticker { margin: 0 0 26px; }
 .dash .stats { grid-template-columns: repeat(4, 1fr); }
 
