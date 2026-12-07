@@ -132,19 +132,19 @@ router.get('/', requireLogin, (req, res) => {
   const vehicleLabel = (v) => `${v.year} ${v.make} ${v.model}${v.trim ? ' ' + v.trim : ''}`;
   const tickerItems = [];
   liveAuctions.slice(0, 3).forEach((a) => tickerItems.push({
-    tag: 'HOT', cls: 'hot',
+    tag: 'HOT', cls: 'hot', url: `/auctions/${a.id}`,
     text: `${vehicleLabel(a)} ends in ${endsInLabel(a.msLeft)} — ${a.bid_count} ${plural(a.bid_count, 'bid', 'bids')}`,
   }));
   db.searchListings({}).slice(0, 3).forEach((l) => tickerItems.push({
-    tag: 'NEW', cls: '',
+    tag: 'NEW', cls: '', url: `/listing/${l.id}`,
     text: `${vehicleLabel(l)} just hit the board — ${l.dealership_name}`,
   }));
   retailOldAge.slice(0, 2).forEach((l) => tickerItems.push({
-    tag: 'RETAIL OLD AGE', cls: 'hot',
+    tag: 'RETAIL OLD AGE', cls: 'hot', url: `/listing/${l.id}`,
     text: `${vehicleLabel(l)} — $${Number(l.price).toLocaleString('en-US')} fixed, no haggling`,
   }));
   if (wantsMatchedToday > 0) tickerItems.push({
-    tag: 'WANT MATCH', cls: 'up',
+    tag: 'WANT MATCH', cls: 'up', url: '/wants',
     text: `${wantsMatchedToday} of your wants matched today`,
   });
   if (!tickerItems.length) tickerItems.push({ tag: '', cls: '', text: 'The board is quiet right now — list a car and get it moving.' });

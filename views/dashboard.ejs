@@ -10,8 +10,8 @@
 </style>
 
 <div class="dash">
-  <!-- Ticker tape: first thing on the page, right under the header's red line. -->
-  <div class="ticker" aria-hidden="true"><div class="ticker-in"><% tickerItems.forEach(t => { %><span><% if (t.tag) { %><b class="<%= t.cls %>"><%= t.tag %></b><% } %> <%= t.text %></span><% }) %></div></div>
+  <!-- Ticker tape: first thing on the page, right under the header's red line. Items with a destination are links; the empty-board fallback stays plain text. -->
+  <div class="ticker"><div class="ticker-in"><% tickerItems.forEach(t => { %><% if (t.url) { %><a href="<%= t.url %>"><% if (t.tag) { %><b class="<%= t.cls %>"><%= t.tag %></b><% } %> <%= t.text %></a><% } else { %><span><% if (t.tag) { %><b class="<%= t.cls %>"><%= t.tag %></b><% } %> <%= t.text %></span><% } %><% }) %></div></div>
 <div class="dash-shell">
   <aside class="dash-side">
     <nav class="dash-nav" aria-label="Dashboard">
@@ -484,9 +484,13 @@
   if (tin) {
     var copies = 1;
     while (tin.scrollWidth < window.innerWidth * 2 && copies < 8) {
-      tin.innerHTML += tin.innerHTML;
+      // Each doubling appends an exact copy of what's there, so the -50%
+      // loop stays seamless. Clones are hidden from assistive tech and the
+      // tab order — only the first set of links is focusable.
+      tin.innerHTML += '<span aria-hidden="true" class="ticker-dup">' + tin.innerHTML + '</span>';
       copies *= 2;
     }
+    tin.querySelectorAll('.ticker-dup a').forEach(function (a) { a.setAttribute('tabindex', '-1'); });
     var halfW = tin.scrollWidth / 2;
     if (halfW > 0) tin.style.animationDuration = (halfW / 57).toFixed(1) + 's';
   }

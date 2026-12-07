@@ -48,7 +48,11 @@
         animation: dash-tick 46s linear infinite; will-change: transform;
       }
 .dash .ticker:hover .ticker-in { animation-play-state: paused; }
+.dash .ticker:active .ticker-in, .dash .ticker:focus-within .ticker-in { animation-play-state: paused; }
 .dash .ticker span { font-size: 13.5px; font-weight: 600; color: var(--muted); padding: 0 26px; }
+.dash .ticker a { font-size: 13.5px; font-weight: 600; color: var(--muted); padding: 0 26px; text-decoration: none; cursor: url(/cursor-x.png) 16 16, pointer; }
+.dash .ticker a:hover { color: var(--ink); text-decoration: underline; }
+.dash .ticker span.ticker-dup { padding: 0; display: inline-flex; }
 .dash .ticker b { color: var(--ink); }
 .dash .ticker .up { color: var(--green); }
 .dash .ticker .hot { color: var(--amber); }
