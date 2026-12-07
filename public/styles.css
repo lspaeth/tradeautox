@@ -402,6 +402,6 @@ main.wrap { padding-top: 28px; padding-bottom: 48px; }
 .fresh-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 @media (max-width: 980px) { .dash-layout { grid-template-columns: 1fr; } .dash-side { position: static; } }
 
-/* ---- Retail Old Age (Let 'er Rip) lane badge ---- */
+/* ---- Retail Old Age lane badge ---- */
 .lane-badge { display: inline-block; background: var(--brand); color: #fff; font-size: .68rem; font-weight: 800; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; vertical-align: middle; white-space: nowrap; }
 .lane-badge.lg { font-size: .85rem; padding: 6px 14px; }

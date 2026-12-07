@@ -279,7 +279,7 @@ for (const col of ['color', 'title_status']) {
 }
 
 // Best-effort migration: listing lane — 'standard' or 'retail_old_age'
-// (the Let 'er Rip fixed-price lane, chosen by the seller in a dropdown
+// (the Retail Old Age fixed-price lane, chosen by the seller in a dropdown
 // when listing; Dec 5, 2026).
 try {
   db.exec(`ALTER TABLE listings ADD COLUMN lane TEXT NOT NULL DEFAULT 'standard'`);
@@ -1090,6 +1090,20 @@ const markNotificationsRead = (dealerId) =>
   db.prepare(`UPDATE notifications SET read_at = ? WHERE dealer_id = ? AND read_at IS NULL`)
     .run(new Date().toISOString(), dealerId);
 
+// Newest notifications first, for the dashboard "Wire" feed. Includes read
+// ones — the feed is recent activity, not just the unread alert count.
+const listRecentNotifications = (dealerId, limit = 6) =>
+  db.prepare(`SELECT * FROM notifications WHERE dealer_id = ? ORDER BY created_at DESC LIMIT ?`)
+    .all(dealerId, limit);
+
+// Want matches that landed today (UTC date on the notification), for the
+// dashboard stats row.
+const countWantMatchesToday = (dealerId) => {
+  const today = new Date().toISOString().slice(0, 10);
+  return db.prepare(`SELECT COUNT(*) AS n FROM notifications WHERE dealer_id = ? AND kind = 'want_match' AND substr(created_at, 1, 10) = ?`)
+    .get(dealerId, today).n;
+};
+
 // ---- demo dealers (admin-posted demo listings + Mike's login) ----
 // demo@ is the original demo seller; demo1@ is Mike Zimmerman's demo login.
 // Both are approved + active, never billed, protected from suspend/remove,
@@ -1160,5 +1174,6 @@ module.exports = {
   getDealerAuctions, getAuctionBids, getHighBid, placeBid, extendAuction,
   setAuctionStatus, acceptAuctionBid, getBidById, listActiveDealers,
   createNotification, listUnreadNotifications, markNotificationsRead,
+  listRecentNotifications, countWantMatchesToday,
   ensureDemoDealer, DEMO_DEALER_EMAIL, DEMO_DEALER_EMAILS, isDemoDealerEmail,
 };

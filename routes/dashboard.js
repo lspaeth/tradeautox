@@ -4,8 +4,8 @@ const db = require('../db');
 const { requireLogin, requireOwner, isOwnerSession, currentDealerUser, canSell, canBuy, accessLevel, accessLevelLabel, isValidAccessLevel, BOARD_ACCESS_STATUSES } = require('../lib/auth');
 const { stripeConfigured } = require('../lib/stripe');
 const { cleanZip, isValidZip, distanceMiles } = require('../lib/geo');
-const { daysOnSiteLabel, PAYMENT_METHODS } = require('../lib/listings');
-const { wantLabel } = require('../lib/wants');
+const { daysOnSite, daysOnSiteLabel, PAYMENT_METHODS } = require('../lib/listings');
+const { wantLabel, listingMatchesWant } = require('../lib/wants');
 
 const router = express.Router();
 
@@ -51,6 +51,126 @@ router.get('/', requireLogin, (req, res) => {
     earned: myReferrals.filter((r) => r.status === 'earned').length,
     pending: myReferrals.filter((r) => r.status !== 'earned').length,
   };
+  // Relative "x min ago" label for a UTC "YYYY-MM-DD HH:MM:SS" timestamp.
+  const relTime = (createdAt) => {
+    const t = Date.parse(String(createdAt || '').replace(' ', 'T') + 'Z');
+    if (Number.isNaN(t)) return '';
+    const mins = Math.max(0, Math.floor((Date.now() - t) / 60000));
+    if (mins < 1) return 'Just now';
+    if (mins < 60) return `${mins} min ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs} hr ago`;
+    const days = Math.floor(hrs / 24);
+    return days === 1 ? 'Yesterday' : `${days} days ago`;
+  };
+
+  // ---- Dashboard data (all real, from the live DB) ----
+  const now = Date.now();
+  const boardListings = db.searchListings({});
+  const dayAgo = new Date(now - 86400000).toISOString();
+  const boardNew24h = boardListings.filter((l) => l.created_at >= dayAgo).length;
+  const liveAll = db.listAuctions().filter((a) => a.status === 'live');
+  const liveCount = liveAll.length;
+  const highBidsTotal = liveAll.reduce((s, a) => s + (a.high_bid || 0), 0);
+  const wantsMatchedToday = db.countWantMatchesToday(dealer.id);
+  const retailOldAgeCount = db.searchListings({ lane: 'retail_old_age' }).length;
+  const retailOldAge = db.searchListings({ lane: 'retail_old_age' })
+    .slice(0, 4)
+    .map((l) => ({ ...l, photo: (db.getListingPhotos(l.id)[0] || {}).path || null, daysOnSite: daysOnSiteLabel(l.created_at) }));
+  // Live auctions the dealer can bid on (not their own), soonest-ending first.
+  const liveAuctions = liveAll
+    .filter((a) => a.dealer_id !== dealer.id)
+    .sort((x, y) => new Date(x.ends_at) - new Date(y.ends_at))
+    .slice(0, 6)
+    .map((a) => {
+      const high = db.getHighBid(a.id);
+      const distance = dealer.zip ? distanceMiles(dealer.zip, a.seller_zip) : null;
+      return {
+        ...a,
+        photo: (db.getAuctionPhotos(a.id)[0] || {}).path || null,
+        highBidder: high ? high.dealership_name : null,
+        distance,
+        nearYou: distance != null && distance <= a.radius,
+        msLeft: new Date(a.ends_at).getTime() - now,
+      };
+    });
+  const soonest = liveAuctions[0] || null;
+  const endsInLabel = (msLeft) => {
+    const mins = Math.max(0, Math.round(msLeft / 60000));
+    if (mins < 60) return `under ${mins} min`;
+    return `${Math.floor(mins / 60)} hr ${mins % 60} min`;
+  };
+  // Wants, each with how many board units match it right now (own listings excluded).
+  const wantsWithMatches = db.listWants(dealer.id).map((w) => ({
+    ...w,
+    label: wantLabel(w),
+    matchCount: boardListings
+      .filter((l) => l.dealer_id !== dealer.id)
+      .filter((l) => listingMatchesWant(l, w)).length,
+  }));
+  const recentNotifications = db.listRecentNotifications(dealer.id, 6).map((n) => ({ ...n, whenLabel: relTime(n.created_at), isNew: !n.read_at }));
+  // Hero greeting + lede, from real counts only. The name is whoever is
+  // signed in on this login: the employee's first name for employee logins,
+  // the dealer contact's first name for the owner, dealership name as a
+  // last resort. Nothing is hardcoded.
+  const hourET = Number(new Date().toLocaleString('en-US', { timeZone: 'America/New_York', hour: 'numeric', hour12: false }));
+  const greeting = hourET < 12 ? 'Good morning' : hourET < 17 ? 'Good afternoon' : 'Good evening';
+  const sessionName = (employeeUser && employeeUser.name) || dealer.contact_name || dealer.dealership_name || '';
+  const firstName = sessionName.split(' ')[0] || 'there';
+  const plural = (n, one, many) => n === 1 ? one : many;
+  let heroLede;
+  if (liveCount > 0 && wantsMatchedToday > 0) {
+    heroLede = `${liveCount} ${plural(liveCount, 'auction is', 'auctions are')} live, ${wantsMatchedToday} of your wants just matched, and fresh metal is hitting the board. Time to work it.`;
+  } else if (liveCount > 0) {
+    heroLede = `${liveCount} ${plural(liveCount, 'auction is', 'auctions are')} live and fresh metal is hitting the board. Time to work it.`;
+  } else if (boardListings.length > 0) {
+    heroLede = `The board has ${boardListings.length} ${plural(boardListings.length, 'unit', 'units')} on it — fresh metal is hitting the board. Time to work it.`;
+  } else {
+    heroLede = 'The board is quiet right now — list a car and get it moving.';
+  }
+  // Ticker tape: recent real activity only. Nothing invented.
+  const vehicleLabel = (v) => `${v.year} ${v.make} ${v.model}${v.trim ? ' ' + v.trim : ''}`;
+  const tickerItems = [];
+  liveAuctions.slice(0, 3).forEach((a) => tickerItems.push({
+    tag: 'HOT', cls: 'hot',
+    text: `${vehicleLabel(a)} ends in ${endsInLabel(a.msLeft)} — ${a.bid_count} ${plural(a.bid_count, 'bid', 'bids')}`,
+  }));
+  db.searchListings({}).slice(0, 3).forEach((l) => tickerItems.push({
+    tag: 'NEW', cls: '',
+    text: `${vehicleLabel(l)} just hit the board — ${l.dealership_name}`,
+  }));
+  retailOldAge.slice(0, 2).forEach((l) => tickerItems.push({
+    tag: 'RETAIL OLD AGE', cls: 'hot',
+    text: `${vehicleLabel(l)} — $${Number(l.price).toLocaleString('en-US')} fixed, no haggling`,
+  }));
+  if (wantsMatchedToday > 0) tickerItems.push({
+    tag: 'WANT MATCH', cls: 'up',
+    text: `${wantsMatchedToday} of your wants matched today`,
+  });
+  if (!tickerItems.length) tickerItems.push({ tag: '', cls: '', text: 'The board is quiet right now — list a car and get it moving.' });
+  // ---- Inventory Command Center (my listings, enriched with real signals) ----
+  // Interest = other dealers' wants matching this unit, right now.
+  // Market = board median for the same make/model/year band, only when at
+  // least 2 comps exist and the median sits below the asking price.
+  const otherWants = db.listWantsWithDealers().filter((w) => w.dealer_id !== dealer.id);
+  const myEnriched = listings.map((l) => ({
+    ...l,
+    photo: (db.getListingPhotos(l.id)[0] || {}).path || null,
+    photoCount: db.getListingPhotos(l.id).length,
+    days: daysOnSite(l.created_at),
+    daysLabel: daysOnSiteLabel(l.created_at),
+    salePending: !!db.getPurchaseIntent(l.id),
+    market: db.getSuggestedPrice(l),
+    interest: otherWants.filter((w) => listingMatchesWant(l, w)).length,
+  }));
+  // Needs Action: drafts (photos incomplete) + live units with a sale pending.
+  const needsAction = myEnriched.filter((l) => l.status === 'draft' || (l.status === 'active' && l.salePending));
+  // Aged 45+: active units on the board 45 days or more — the banner's count.
+  const aged45 = myEnriched.filter((l) => l.status === 'active' && l.days != null && l.days >= 45);
+  // Price Alerts: active units where the board median sits below the ask.
+  const priceAlerts = myEnriched.filter((l) => l.status === 'active' && l.market);
+  // ---- Today's Opportunities: real counts only, no invented pipeline ----
+  const endingSoonCount = liveAuctions.filter((a) => a.msLeft <= 2 * 3600000).length;
   res.render('dashboard', {
     dealer,
     listings,
@@ -59,13 +179,34 @@ router.get('/', requireLogin, (req, res) => {
     freshest: db.searchListings({})
       .filter((l) => l.dealer_id !== dealer.id)
       .slice(0, 5)
-      .map((l) => ({ ...l, photo: (db.getListingPhotos(l.id)[0] || {}).path || null })),
+      .map((l) => ({ ...l, photo: (db.getListingPhotos(l.id)[0] || {}).path || null, daysLabel: daysOnSiteLabel(l.created_at) })),
     liveNearMe,
     tradePartners: db.listTradePartners(dealer.id),
     wants: db.listWants(dealer.id).map((w) => ({ ...w, label: wantLabel(w) })),
     referralLink,
     myReferrals,
     referralCounts,
+    // Dashboard locals
+    needsAction,
+    aged45,
+    priceAlerts,
+    endingSoonCount,
+    boardCount: boardListings.length,
+    boardNew24h,
+    liveCount,
+    highBidsTotal,
+    wantsMatchedToday,
+    retailOldAgeCount,
+    retailOldAge,
+    liveAuctions,
+    soonestEndsIn: soonest ? endsInLabel(soonest.msLeft) : null,
+    soonestLabel: soonest ? vehicleLabel(soonest) : null,
+    wantsWithMatches,
+    recentNotifications,
+    greeting,
+    firstName,
+    heroLede,
+    tickerItems,
     isOwner: isOwnerSession(req),
     employeeUser,
     canSell: canSell(req),

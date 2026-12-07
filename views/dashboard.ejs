@@ -1,155 +1,604 @@
 <%- include('partials/header') %>
+<link rel="stylesheet" href="/dashboard.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   /* Dashboard uses the full screen — no narrow column on wide monitors. */
   main.wrap { max-width: 1520px; }
 </style>
 
-<h1>Dashboard</h1>
-<p class="muted"><%= dealer.dealership_name %> — <%= dealer.contact_name %> (<%= dealer.email %>)</p>
-<% if (typeof employeeUser !== 'undefined' && employeeUser) { %><p class="muted">Signed in as <strong><%= employeeUser.name %></strong> (employee — <%= typeof employeeAccessLabel !== 'undefined' && employeeAccessLabel ? employeeAccessLabel : 'Sell + buy' %>) — billing and settings are managed by the dealership owner.</p><% } %>
-<% if (dealer.member_number) { %><p><strong>Your ID: <%= dealer.member_number %></strong> <span class="muted small">— other dealers can find your inventory by this ID</span></p><% } %>
+<div class="dash">
+<div class="dash-shell">
+  <aside class="dash-side">
+    <nav class="dash-nav" aria-label="Dashboard">
+      <a href="/dashboard" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Dashboard</a>
+      <a href="/listings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11V3z"/><circle cx="8" cy="8" r="1.5"/></svg>Marketplace</a>
+      <a href="/auctions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>Live Auctions<% if (typeof liveCount !== 'undefined' && liveCount) { %><span class="nav-pill"><%= liveCount %> live</span><% } %></a>
+      <a href="/listings?lane=retail_old_age"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg>Retail Old Age<% if (typeof retailOldAgeCount !== 'undefined' && retailOldAgeCount) { %><span class="nav-pill amber"><%= retailOldAgeCount %></span><% } %></a>
+      <a href="#my-listings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11"/><rect x="3" y="11" width="18" height="6" rx="1"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg>My Listings</a>
+      <a href="/wants"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>Wants<% if (typeof wantsMatchedToday !== 'undefined' && wantsMatchedToday) { %><span class="nav-pill"><%= wantsMatchedToday %> matched</span><% } %></a>
+      <a href="/settings#trade-partners"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 15.5c2.6.3 4.6 1.8 5.2 4.5"/></svg>Trade Partners</a>
+      <% if (typeof isOwner !== 'undefined' && isOwner && typeof referralLink !== 'undefined' && referralLink) { %><a href="#referrals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="1"/><path d="M12 10v10M4 14h16M12 10s-4.5.3-4.5-2.5C7.5 5 10 5 12 10zm0 0s4.5.3 4.5-2.5C16.5 5 14 5 12 10z"/></svg>Referrals</a><% } %>
+      <a href="/settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>Settings</a>
+    </nav>
+    <div class="dash-dealer">
+      <b><%= dealer.dealership_name %></b>
+      <span><%= dealer.contact_name %><% if (dealer.member_number) { %> · Member #<%= dealer.member_number %><% } %></span>
+    </div>
+  </aside>
 
-<% if (typeof notice !== 'undefined' && notice) { %><p class="alert ok"><%= notice %></p><% } %>
-<% if (typeof error !== 'undefined' && error) { %><p class="alert error"><%= error %></p><% } %>
-<% if (typeof mustChangePassword !== 'undefined' && mustChangePassword) { %>
-  <p class="alert warn"><strong>You're using a temporary password.</strong> <a href="/change-password">Set a new password</a> to secure your account.</p>
-<% } %>
-<p class="muted small"><a href="/change-password">Change password</a></p>
-
-<div class="dash-layout">
-<div class="dash-main">
-
-<nav class="bubble-grid" aria-label="Dashboard">
-  <a class="bubble" href="/listings"><span class="b-icon">🔎</span><span class="b-label">Browse Inventory</span><span class="b-sub">The board</span></a>
-  <a class="bubble hot" href="/auctions"><span class="b-icon">⚡</span><span class="b-label">Live Auctions</span><span class="b-sub">Bid live now</span></a>
-  <a class="bubble hot" href="/listings?lane=retail_old_age"><span class="b-icon">🏁</span><span class="b-label">Retail Old Age</span><span class="b-sub">Fixed price</span></a>
-  <% if (typeof canSell === 'undefined' || canSell) { %><a class="bubble" href="/listings/new"><span class="b-icon">＋</span><span class="b-label">List a Car</span><span class="b-sub">Post inventory</span></a><% } %>
-  <% if (typeof canSell === 'undefined' || canSell) { %><a class="bubble" href="/auctions/new"><span class="b-icon">🔨</span><span class="b-label">Start an Auction</span><span class="b-sub">Go live</span></a><% } %>
-  <a class="bubble" href="#my-listings"><span class="b-icon">🚗</span><span class="b-label">My Listings</span><span class="b-sub">Your cars</span></a>
-  <a class="bubble" href="/wants"><span class="b-icon">🎯</span><span class="b-label">Wants</span><span class="b-sub">Cars you're hunting</span></a>
-  <a class="bubble" href="/settings#trade-partners"><span class="b-icon">🤝</span><span class="b-label">Trade Partners</span><span class="b-sub">Dealers you follow</span></a>
-  <% if (typeof isOwner !== 'undefined' && isOwner && typeof referralLink !== 'undefined' && referralLink) { %><a class="bubble" href="/settings#referrals"><span class="b-icon">🎁</span><span class="b-label">Referrals</span><span class="b-sub">Earn a free month</span></a><% } %>
-  <a class="bubble" href="/settings"><span class="b-icon">⚙️</span><span class="b-label">Settings</span><span class="b-sub">Address, billing, team</span></a>
-</nav>
-
-<% if (typeof notifications !== 'undefined' && notifications.length) { %>
-<section class="panel">
-  <h2>New alerts</h2>
-  <% notifications.forEach(n => { %>
-    <p><% if (n.kind === 'auction_alert' || n.kind === 'auction_won' || n.kind === 'auction_outbid') { %><span class="live-badge">LIVE</span> <% } %><%= n.message %><% if (n.ref_id) { %> <a href="<%= ['want_match', 'stale_nudge', 'stale_expired'].includes(n.kind) ? '/listings/' + n.ref_id : '/auctions/' + n.ref_id %>">Open</a><% } %></p>
-  <% }) %>
-</section>
-<% } %>
-
-<% if (typeof liveNearMe !== 'undefined' && liveNearMe.length) { %>
-<section class="panel">
-  <h2>Live auctions near you</h2>
-  <% liveNearMe.forEach(a => { %>
-    <p><span class="live-badge">LIVE</span> <a href="/auctions/<%= a.id %>"><%= a.year %> <%= a.make %> <%= a.model %><% if (a.trim) { %> <%= a.trim %><% } %></a> — <%= a.distance %> mi away · <%= a.dealership_name %> · ends <%= new Date(a.ends_at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) %> ET</p>
-  <% }) %>
-</section>
-<% } %>
-
-
-
-<section class="panel">
-  <h2>Live auctions <% if (typeof canSell === 'undefined' || canSell) { %><a class="btn btn-sm" href="/auctions/new">Start one</a> <% } %><a class="btn btn-sm btn-ghost" href="/auctions">All live</a></h2>
-  <% if (typeof myAuctions === 'undefined' || !myAuctions.length) { %>
-    <p class="muted">No auctions yet. Working a trade-in? Fire it live and let nearby dealers bid in real time.</p>
-  <% } else { %>
-    <div class="table-scroll"><table class="table">
-      <tr><th>Vehicle</th><th>Status</th><th>Ends / ended</th><th></th></tr>
-      <% myAuctions.forEach(a => { %>
-        <tr>
-          <td><a href="/auctions/<%= a.id %>"><%= a.year %> <%= a.make %> <%= a.model %></a></td>
-          <td><% if (a.status === 'live') { %><span class="live-badge">LIVE</span><% } else { %><%= a.status %><% } %></td>
-          <td><%= new Date(a.ends_at).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) %> ET</td>
-          <td><a href="/auctions/<%= a.id %>">Open</a></td>
-        </tr>
-      <% }) %>
-    </table></div>
-  <% } %>
-</section>
-
-
-
-
-
-
-<section class="panel" id="my-listings">
-  <h2>My listings <% if (typeof canSell === 'undefined' || canSell) { %><a class="btn btn-sm" href="/listings/new">+ New listing</a> <a class="btn btn-sm btn-ghost" href="/listings/bulk">Bulk Import</a><% } %></h2>
-  <% if (!listings.length) { %>
-    <p class="muted">No listings yet.</p>
-  <% } else { %>
-    <div class="table-scroll"><table class="table">
-      <tr><th>Vehicle</th><th>Price</th><th>Status</th><th>Days on site</th><th></th></tr>
-      <% listings.forEach(l => { %>
-        <tr>
-          <td><% if (l.status === 'draft') { %><a href="/listings/<%= l.id %>/add-photos"><%= l.year %> <%= l.make %> <%= l.model %></a><% } else { %><a href="/listings/<%= l.id %>"><%= l.year %> <%= l.make %> <%= l.model %></a><% } %></td>
-          <td><%= fmtMoney(l.price) %></td>
-          <td><% if (l.status === 'draft') { %>Draft — <%= l.photoCounts.total %>/15 photos (<%= l.photoCounts.exterior %> exterior, <%= l.photoCounts.interior %> interior)<% } else { %><%= l.status %><% } %><% if (l.pendingSale) { %> · Sale pending (<%= l.pendingSale %><% if (l.pendingBuyer) { %> — <%= l.pendingBuyer %><% } %><% if (l.pendingDays != null) { %> — <%= l.pendingDays === 0 ? 'today' : l.pendingDays + (l.pendingDays === 1 ? ' day' : ' days') %><% } %>)<% } %><% if (l.status === 'active' && l.staleNudged) { %> · <span class="pill pill-pending">Confirm still available</span><% } %></td>
-          <td><%= l.daysOnSite || '—' %></td>
-          <td>
-            <% if (typeof canSell === 'undefined' || canSell) { %>
-            <% if (l.status === 'draft') { %>
-              <a class="btn btn-xs" href="/listings/<%= l.id %>/add-photos">Add photos</a>
-              <a class="btn btn-xs btn-ghost" href="/listings/<%= l.id %>/edit">Edit</a>
-              <form method="post" action="/listings/<%= l.id %>/status" style="display:inline">
-                <input type="hidden" name="status" value="removed">
-                <button class="btn btn-xs btn-ghost" type="submit">Remove</button>
-              </form>
-            <% } else if (l.status === 'active') { %>
-              <% if (l.staleNudged) { %>
-              <form method="post" action="/listings/<%= l.id %>/confirm-available" style="display:inline">
-                <button class="btn btn-xs" type="submit">Still available</button>
-              </form>
-              <% } %>
-              <a class="btn btn-xs btn-ghost" href="/listings/<%= l.id %>/edit">Edit</a>
-              <form method="post" action="/listings/<%= l.id %>/status" style="display:inline">
-                <input type="hidden" name="status" value="sold">
-                <button class="btn btn-xs" type="submit">Mark sold</button>
-              </form>
-              <form method="post" action="/listings/<%= l.id %>/status" style="display:inline">
-                <input type="hidden" name="status" value="removed">
-                <button class="btn btn-xs btn-ghost" type="submit">Remove</button>
-              </form>
-            <% } else if (l.status === 'expired') { %>
-              <form method="post" action="/listings/<%= l.id %>/relist" style="display:inline">
-                <button class="btn btn-xs" type="submit">Relist</button>
-              </form>
-              <span class="muted small">Hidden from the board</span>
-            <% } %>
-            <% } %>
-          </td>
-        </tr>
-      <% }) %>
-    </table></div>
-  <% } %>
-</section>
-
-
-</div>
-
-<aside class="dash-side">
-  <section class="panel">
-    <h2>Freshest on the board</h2>
-    <p class="muted small">The 5 newest units to hit the site.</p>
-    <% if (typeof freshest === 'undefined' || !freshest.length) { %>
-      <p class="muted">Nothing new yet — check back soon.</p>
-    <% } else { %>
-      <% freshest.forEach(f => { %>
-        <a class="fresh-item" href="/listings/<%= f.id %>">
-          <% if (f.photo) { %><img src="<%= f.photo %>" alt=""><% } else { %><span class="fresh-nophoto">🚗</span><% } %>
-          <span class="fresh-text">
-            <strong><%= f.year %> <%= f.make %> <%= f.model %><% if (f.trim) { %> <%= f.trim %><% } %></strong>
-            <span class="muted small"><%= fmtMoney(f.price) %><% if (f.mileage) { %> · <%= Number(f.mileage).toLocaleString('en-US') %> mi<% } %> · <%= f.dealership_name %></span>
-          </span>
-        </a>
-      <% }) %>
+  <div class="dash-main">
+    <% if (typeof notice !== 'undefined' && notice) { %><p class="alert ok"><%= notice %></p><% } %>
+    <% if (typeof error !== 'undefined' && error) { %><p class="alert error"><%= error %></p><% } %>
+    <% if (typeof mustChangePassword !== 'undefined' && mustChangePassword) { %>
+      <p class="alert warn"><strong>You're using a temporary password.</strong> <a href="/change-password">Set a new password</a> to secure your account.</p>
     <% } %>
-    <p><a class="btn btn-sm btn-ghost" href="/listings">Browse all inventory</a></p>
-  </section>
-</aside>
+    <% if (typeof employeeUser !== 'undefined' && employeeUser) { %><p class="muted small">Signed in as <strong><%= employeeUser.name %></strong> (employee — <%= typeof employeeAccessLabel !== 'undefined' && employeeAccessLabel ? employeeAccessLabel : 'Sell + buy' %>) — billing and settings are managed by the dealership owner. <a href="/change-password">Change password</a></p><% } %>
+
+    <div class="hero">
+      <div class="hero-photo"><img src="/img/hero-dealer-dusk.webp" alt="" aria-hidden="true"></div>
+      <div class="hero-in">
+        <p class="hero-eyebrow">Move metal. Make money.</p>
+        <h1><%= greeting %>, <%= firstName %>.</h1>
+        <p class="lede"><%= heroLede %></p>
+        <div class="hero-meta">
+          <span><%= dealer.dealership_name %> — <%= dealer.contact_name %></span>
+          <% if (dealer.member_number) { %><span class="id">Your ID: <b><%= dealer.member_number %></b></span><% } %>
+        </div>
+        <div class="hero-ctas">
+          <% if (typeof canSell === 'undefined' || canSell) { %>
+            <a class="btn btn-red" href="/listings/new">+ List a Vehicle</a>
+            <a class="btn btn-ghost" href="/auctions/new">Start Live Auction</a>
+          <% } else { %>
+            <a class="btn btn-red" href="/listings">Browse the Board</a>
+          <% } %>
+        </div>
+      </div>
+    </div>
+
+    <div class="ticker" aria-hidden="true"><div class="ticker-in"><% tickerItems.forEach(t => { %><span><% if (t.tag) { %><b class="<%= t.cls %>"><%= t.tag %></b><% } %> <%= t.text %></span><% }) %></div></div>
+
+    <div class="stats">
+      <div class="stat hot">
+        <div class="num" data-count="<%= liveCount %>"><%= liveCount %></div>
+        <div class="lbl"><% if (liveCount) { %><span class="live-dot"></span><% } %>Auctions live now</div>
+        <div class="sub"><% if (soonestLabel) { %><b><%= soonestLabel %></b> ends in <%= soonestEndsIn %><% } else { %>Nothing ending soon<% } %></div>
+      </div>
+      <div class="stat money">
+        <div class="num" data-count="<%= highBidsTotal %>" data-money="1">$<%= Number(highBidsTotal).toLocaleString('en-US') %></div>
+        <div class="lbl">High bids on the board</div>
+        <div class="sub">Across the <%= liveCount %> live <%= liveCount === 1 ? 'auction' : 'auctions' %></div>
+      </div>
+      <div class="stat">
+        <div class="num" data-count="<%= boardCount %>"><%= boardCount %></div>
+        <div class="lbl">Units on the board</div>
+        <div class="sub"><b><%= boardNew24h %></b> posted in the last 24 hours</div>
+      </div>
+      <div class="stat gold">
+        <div class="num" data-count="<%= wantsMatchedToday %>"><%= wantsMatchedToday %></div>
+        <div class="lbl">Wants matched today</div>
+        <div class="sub"><b><%= wants.length %></b> wants on your list</div>
+      </div>
+    </div>
+
+    <% if (typeof aged45 !== 'undefined' && aged45.length) { %>
+    <div class="dash-banner">
+      <span class="ban-ic" aria-hidden="true">⏳</span>
+      <div>
+        <b><%= aged45.length %> <%= aged45.length === 1 ? 'unit has' : 'units have' %> been on the board 45+ days.</b>
+        <p>Move <%= aged45.length === 1 ? 'it' : 'them' %> to Retail Old Age — fixed price, first buyer wins, no haggling.</p>
+      </div>
+      <a class="btn btn-red" href="#inventory">Move Them Now</a>
+    </div>
+    <% } %>
+
+    <section id="live">
+      <div class="sec-head">
+        <h2><% if (liveCount) { %><span class="live-dot"></span><% } %>Live Auctions</h2>
+        <span class="count-pill"><%= liveCount %> live</span>
+        <p>Working a trade-in? Fire it live and let nearby dealers bid in real time.</p>
+        <span class="spacer"></span>
+        <% if (typeof liveNearMe !== 'undefined' && liveNearMe.length) { %><span class="count-pill dark"><%= liveNearMe.length %> near you</span><% } %>
+        <% if (typeof canSell === 'undefined' || canSell) { %><a class="btn btn-red btn-sm" href="/auctions/new">Start One</a><% } %>
+        <a class="btn btn-ghost btn-sm" href="/auctions">Watch All Live</a>
+      </div>
+      <% if (!liveAuctions.length) { %>
+        <div class="panel"><p class="cc-empty">No live auctions right now.<% if (typeof canSell === 'undefined' || canSell) { %> <a href="/auctions/new">Start one</a> and the board will see it here the second it goes live.<% } %></p></div>
+      <% } else { %>
+      <div class="auctions">
+        <% liveAuctions.forEach(a => { %>
+          <% const msLeft = a.msLeft; const s = Math.max(0, Math.floor(msLeft / 1000)); const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60; const timerText = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0'); const endingSoon = msLeft <= 30 * 60000; %>
+          <article class="auc<% if (endingSoon) { %> ending<% } %>">
+            <div class="auc-img">
+              <% if (a.photo) { %><img src="<%= a.photo %>" alt=""><% } else { %><div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:3rem;background:#14161a">🚗</div><% } %>
+              <span class="live-badge"><span class="live-dot"></span><%= endingSoon ? 'ENDING SOON' : 'LIVE' %></span>
+              <span class="timer<% if (msLeft <= 10 * 60000) { %> urgent<% } %>" data-ends-ms="<%= new Date(a.ends_at).getTime() %>"><%= timerText %></span>
+            </div>
+            <div class="auc-body">
+              <h3><a href="/auctions/<%= a.id %>" style="color:inherit;text-decoration:none"><%= a.year %> <%= a.make %> <%= a.model %><% if (a.trim) { %> <%= a.trim %><% } %></a></h3>
+              <div class="auc-specs">
+                <% if (a.mileage) { %><span><b><%= Number(a.mileage).toLocaleString('en-US') %></b> mi</span><% } %>
+                <% if (a.engine) { %><span><b><%= a.engine %></b></span><% } %>
+                <% if (a.transmission) { %><span><%= a.transmission %></span><% } %>
+                <% if (a.drivetrain) { %><span><%= a.drivetrain %></span><% } %>
+              </div>
+              <div class="bid-row">
+                <div>
+                  <div class="cap">Current bid</div>
+                  <div class="bid-amt" data-bid-amt><% if (a.high_bid != null) { %>$<%= Number(a.high_bid).toLocaleString('en-US') %><% } else { %>—<% } %></div>
+                </div>
+                <div class="bid-meta"><span data-bid-count><%= a.bid_count %> <%= a.bid_count === 1 ? 'bid' : 'bids' %></span><br><span data-bid-meta>High: <%= a.highBidder || '—' %></span></div>
+              </div>
+              <div class="bid-status"></div>
+              <div class="bid-btns">
+                <% if (typeof canBuy !== 'undefined' && !canBuy) { %>
+                  <a class="btn btn-ghost" href="/auctions/<%= a.id %>">Open Auction</a>
+                <% } else if (a.high_bid != null) { %>
+                  <form class="dash-bid-form" style="flex:1" method="POST" action="/auctions/<%= a.id %>/bid">
+                    <input type="hidden" name="amount" value="<%= a.high_bid + 250 %>">
+                    <button class="btn btn-green" type="submit" style="width:100%">Bid +$250</button>
+                  </form>
+                  <form class="dash-bid-form" style="flex:1" method="POST" action="/auctions/<%= a.id %>/bid">
+                    <input type="hidden" name="amount" value="<%= a.high_bid + 100 %>">
+                    <button class="btn btn-ghost" type="submit" style="width:100%">+$100</button>
+                  </form>
+                <% } else { %>
+                  <a class="btn btn-green" href="/auctions/<%= a.id %>">Place First Bid</a>
+                <% } %>
+              </div>
+              <div class="seller"><span>Seller: <b><%= a.dealership_name %></b></span><span><% if (a.distance != null) { %><%= a.distance %> mi away<% } %><% if (a.nearYou) { %> · <b style="color:#5fd598">Near you</b><% } %></span></div>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+      <% } %>
+    </section>
+
+    <div class="split">
+      <section class="panel">
+        <div class="panel-head">
+          <h3>Fresh Metal</h3>
+          <span class="count-pill amber">5 newest</span>
+          <p>The five newest units on the board. Fresh metal moves first — don't sit on it.</p>
+          <div class="filter-box"><input type="search" placeholder="Filter by make, model, dealer…" data-fresh-filter aria-label="Filter fresh metal"></div>
+        </div>
+        <% if (typeof freshest === 'undefined' || !freshest.length) { %>
+          <p class="cc-empty">Nothing new yet — check back soon.</p>
+        <% } else { %>
+          <% freshest.forEach(f => { %>
+            <a class="fresh-row" href="/listings/<%= f.id %>" data-fresh-row data-search="<%= f.year %> <%= f.make %> <%= f.model %> <%= f.dealership_name %>">
+              <span class="thumb"><% if (f.photo) { %><img src="<%= f.photo %>" alt=""><% } else { %>🚗<% } %></span>
+              <span>
+                <h4><%= f.year %> <%= f.make %> <%= f.model %><% if (f.trim) { %> <%= f.trim %><% } %> <% if (f.lane === 'retail_old_age') { %><span class="lane-badge">RETAIL OLD AGE</span><% } %></h4>
+                <span class="meta"><span><% if (f.daysLabel === 'New today') { %><span class="new">New today</span><% } else { %><%= f.daysLabel %><% } %></span><% if (f.mileage) { %><span><%= Number(f.mileage).toLocaleString('en-US') %> mi</span><% } %><span><%= f.dealership_name %></span></span>
+              </span>
+              <span class="price"><span class="amt"><%= fmtMoney(f.price) %></span><span class="acts"><span class="btn btn-sm btn-ghost">View</span></span></span>
+            </a>
+          <% }) %>
+          <div class="no-results" data-no-results>Nothing matches that filter. <button type="button" class="btn btn-sm btn-ghost" data-clear-filter>Clear filter</button></div>
+        <% } %>
+        <p style="padding: 14px 18px 18px; margin: 0;"><a class="btn btn-sm btn-ghost" href="/listings">Browse all inventory</a></p>
+      </section>
+
+      <div class="rail">
+        <section class="panel">
+          <div class="panel-head"><h3>Today's Opportunities</h3><p>Worth a look before the day gets away.</p></div>
+          <ul class="dash-opp">
+            <% if (typeof wantsMatchedToday !== 'undefined' && wantsMatchedToday) { %>
+              <li><a href="/wants"><span class="oi" aria-hidden="true">🎯</span><%= wantsMatchedToday %> <%= wantsMatchedToday === 1 ? 'want' : 'wants' %> matched today<span class="on">View ›</span></a></li>
+            <% } %>
+            <% if (typeof endingSoonCount !== 'undefined' && endingSoonCount) { %>
+              <li><a href="#live"><span class="oi" aria-hidden="true">⚡</span><%= endingSoonCount %> <%= endingSoonCount === 1 ? 'auction ends' : 'auctions end' %> within 2 hours<span class="on">View ›</span></a></li>
+            <% } %>
+            <% if (typeof boardNew24h !== 'undefined' && boardNew24h) { %>
+              <li><a href="/listings"><span class="oi" aria-hidden="true">🆕</span><%= boardNew24h %> fresh <%= boardNew24h === 1 ? 'unit' : 'units' %> hit the board today<span class="on">View ›</span></a></li>
+            <% } %>
+            <% if (typeof retailOldAgeCount !== 'undefined' && retailOldAgeCount) { %>
+              <li><a href="/listings?lane=retail_old_age"><span class="oi" aria-hidden="true">🏁</span><%= retailOldAgeCount %> Retail Old Age <%= retailOldAgeCount === 1 ? 'unit' : 'units' %>, fixed price<span class="on">View ›</span></a></li>
+            <% } %>
+            <% if (!wantsMatchedToday && !endingSoonCount && !boardNew24h && !retailOldAgeCount) { %>
+              <li><span style="display:block;padding:11px 0;color:var(--muted);font-size:14.5px">Nothing on the board needs you right now.</span></li>
+            <% } %>
+          </ul>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h3>Your Wants</h3><p>Cars you're hunting — live match counts, right now.</p></div>
+          <% if (typeof wantsWithMatches === 'undefined' || !wantsWithMatches.length) { %>
+            <p class="cc-empty">No wants saved yet — save a search and we'll ping you when a match hits the board. <a href="/wants">Add a want</a></p>
+          <% } else { %>
+            <% wantsWithMatches.slice(0, 5).forEach(w => { %>
+              <div class="want-row"><span><%= w.label %></span><span class="match<% if (!w.matchCount) { %> none<% } %>"><%= w.matchCount ? w.matchCount + ' on board' : 'Watching' %></span></div>
+            <% }) %>
+            <p style="padding: 14px 18px 18px; margin: 0;"><a class="btn btn-sm btn-ghost" href="/wants">Manage wants</a></p>
+          <% } %>
+        </section>
+      </div>
+    </div>
+
+    <section class="dash-panel" id="inventory">
+      <div class="sec-head">
+        <h2>Inventory Command Center</h2>
+        <p>Your units — the ones that need you first.</p>
+        <span class="spacer"></span>
+        <div class="dash-tabs" role="tablist" aria-label="Inventory lists">
+          <button type="button" class="dash-tab active" data-tab="needs" role="tab">Needs Action <span class="n"><%= needsAction.length %></span></button>
+          <button type="button" class="dash-tab" data-tab="aged" role="tab">Aged 45+ <span class="n"><%= aged45.length %></span></button>
+          <button type="button" class="dash-tab" data-tab="price" role="tab">Price Alerts <span class="n"><%= priceAlerts.length %></span></button>
+        </div>
+      </div>
+      <div data-cc-pane="needs">
+        <% if (!needsAction.length) { %>
+          <p class="cc-empty">Nothing needs you right now — no drafts, no sales pending.</p>
+        <% } else { %>
+          <div class="table-scroll"><table class="table">
+            <tr><th>Vehicle</th><th>Age</th><th>Asking</th><th>Market</th><th>Interest</th><th>Action</th></tr>
+            <% needsAction.forEach(l => { %>
+              <tr>
+                <td><span class="cc-veh"><% if (l.photo) { %><img class="cc-thumb" src="<%= l.photo %>" alt=""><% } else { %><span class="cc-thumb-ph">🚗</span><% } %><span><b><%= l.year %> <%= l.make %> <%= l.model %></b><span><%= l.status === 'draft' ? 'Draft — ' + l.photoCounts.total + '/15 photos' : 'Sale pending — ' + (l.pendingSale || '') %></span></span></span></td>
+                <td><%= l.daysLabel || '—' %></td>
+                <td><%= fmtMoney(l.price) %></td>
+                <td><% if (l.market) { %><%= fmtMoney(l.market.price) %><span class="cc-market"><small>median of <%= l.market.compCount %> comps</small></span><% } else { %>—<% } %></td>
+                <td><%= l.interest %> <%= l.interest === 1 ? 'want matches' : 'wants match' %></td>
+                <td>
+                  <% if (l.status === 'draft') { %>
+                    <a class="btn btn-xs" href="/listings/<%= l.id %>/add-photos">Add photos</a>
+                    <a class="btn btn-xs btn-ghost" href="/listings/<%= l.id %>/edit">Edit</a>
+                  <% } else { %>
+                    <form method="post" action="/listings/<%= l.id %>/status" style="display:inline">
+                      <input type="hidden" name="status" value="sold">
+                      <button class="btn btn-xs" type="submit">Mark sold</button>
+                    </form>
+                    <a class="btn btn-xs btn-ghost" href="/listings/<%= l.id %>">View</a>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </table></div>
+        <% } %>
+      </div>
+      <div data-cc-pane="aged" style="display:none">
+        <% if (!aged45.length) { %>
+          <p class="cc-empty">No units 45+ days old. Your board is fresh.</p>
+        <% } else { %>
+          <div class="table-scroll"><table class="table">
+            <tr><th>Vehicle</th><th>Age</th><th>Asking</th><th>Market</th><th>Interest</th><th>Action</th></tr>
+            <% aged45.forEach(l => { %>
+              <tr>
+                <td><span class="cc-veh"><% if (l.photo) { %><img class="cc-thumb" src="<%= l.photo %>" alt=""><% } else { %><span class="cc-thumb-ph">🚗</span><% } %><span><b><%= l.year %> <%= l.make %> <%= l.model %></b><span><% if (l.mileage) { %><%= Number(l.mileage).toLocaleString('en-US') %> mi · <% } %><%= l.status %></span></span></span></td>
+                <td><%= l.daysLabel || '—' %></td>
+                <td><%= fmtMoney(l.price) %></td>
+                <td><% if (l.market) { %><%= fmtMoney(l.market.price) %><span class="cc-market"><small>median of <%= l.market.compCount %> comps</small></span><% } else { %>—<% } %></td>
+                <td><%= l.interest %> <%= l.interest === 1 ? 'want matches' : 'wants match' %></td>
+                <td>
+                  <a class="btn btn-xs" href="/listings/<%= l.id %>/edit">Move to Retail Old Age</a>
+                  <a class="btn btn-xs btn-ghost" href="/auctions/new">Launch Auction</a>
+                </td>
+              </tr>
+            <% }) %>
+          </table></div>
+        <% } %>
+      </div>
+      <div data-cc-pane="price" style="display:none">
+        <% if (!priceAlerts.length) { %>
+          <p class="cc-empty">No price alerts — where we have comps, your asking prices sit at or below the board median.</p>
+        <% } else { %>
+          <div class="table-scroll"><table class="table">
+            <tr><th>Vehicle</th><th>Age</th><th>Asking</th><th>Market</th><th>Interest</th><th>Action</th></tr>
+            <% priceAlerts.forEach(l => { %>
+              <tr>
+                <td><span class="cc-veh"><% if (l.photo) { %><img class="cc-thumb" src="<%= l.photo %>" alt=""><% } else { %><span class="cc-thumb-ph">🚗</span><% } %><span><b><%= l.year %> <%= l.make %> <%= l.model %></b><span><% if (l.mileage) { %><%= Number(l.mileage).toLocaleString('en-US') %> mi · <% } %><%= l.daysLabel || '' %></span></span></span></td>
+                <td><%= l.daysLabel || '—' %></td>
+                <td><%= fmtMoney(l.price) %></td>
+                <td><%= fmtMoney(l.market.price) %><span class="cc-market"><small>median of <%= l.market.compCount %> comps · <%= l.market.yearMin %>–<%= l.market.yearMax %></small></span></td>
+                <td><%= l.interest %> <%= l.interest === 1 ? 'want matches' : 'wants match' %></td>
+                <td>
+                  <a class="btn btn-xs" href="/listings/<%= l.id %>/edit">Adjust Price</a>
+                  <a class="btn btn-xs btn-ghost" href="/auctions/new">Launch Auction</a>
+                </td>
+              </tr>
+            <% }) %>
+          </table></div>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="dash-panel" id="my-listings">
+      <div class="sec-head">
+        <h2>My Listings</h2>
+        <span class="spacer"></span>
+        <% if (typeof canSell === 'undefined' || canSell) { %><a class="btn btn-sm" href="/listings/new">+ New listing</a> <a class="btn btn-sm btn-ghost" href="/listings/bulk">Bulk Import</a><% } %>
+      </div>
+      <% if (!listings.length) { %>
+        <p class="muted">No listings yet.</p>
+      <% } else { %>
+        <div class="table-scroll"><table class="table">
+          <tr><th>Vehicle</th><th>Price</th><th>Status</th><th>Days on site</th><th></th></tr>
+          <% listings.forEach(l => { %>
+            <tr>
+              <td><% if (l.status === 'draft') { %><a href="/listings/<%= l.id %>/add-photos"><%= l.year %> <%= l.make %> <%= l.model %></a><% } else { %><a href="/listings/<%= l.id %>"><%= l.year %> <%= l.make %> <%= l.model %></a><% } %></td>
+              <td><%= fmtMoney(l.price) %></td>
+              <td><% if (l.status === 'draft') { %>Draft — <%= l.photoCounts.total %>/15 photos (<%= l.photoCounts.exterior %> exterior, <%= l.photoCounts.interior %> interior)<% } else { %><%= l.status %><% } %><% if (l.pendingSale) { %> · Sale pending (<%= l.pendingSale %><% if (l.pendingBuyer) { %> — <%= l.pendingBuyer %><% } %><% if (l.pendingDays != null) { %> — <%= l.pendingDays === 0 ? 'today' : l.pendingDays + (l.pendingDays === 1 ? ' day' : ' days') %><% } %>)<% } %><% if (l.status === 'active' && l.staleNudged) { %> · <span class="pill pill-pending">Confirm still available</span><% } %></td>
+              <td><%= l.daysOnSite || '—' %></td>
+              <td>
+                <% if (typeof canSell === 'undefined' || canSell) { %>
+                <% if (l.status === 'draft') { %>
+                  <a class="btn btn-xs" href="/listings/<%= l.id %>/add-photos">Add photos</a>
+                  <a class="btn btn-xs btn-ghost" href="/listings/<%= l.id %>/edit">Edit</a>
+                  <form method="post" action="/listings/<%= l.id %>/status" style="display:inline">
+                    <input type="hidden" name="status" value="removed">
+                    <button class="btn btn-xs btn-ghost" type="submit">Remove</button>
+                  </form>
+                <% } else if (l.status === 'active') { %>
+                  <% if (l.staleNudged) { %>
+                  <form method="post" action="/listings/<%= l.id %>/confirm-available" style="display:inline">
+                    <button class="btn btn-xs" type="submit">Still available</button>
+                  </form>
+                  <% } %>
+                  <a class="btn btn-xs btn-ghost" href="/listings/<%= l.id %>/edit">Edit</a>
+                  <form method="post" action="/listings/<%= l.id %>/status" style="display:inline">
+                    <input type="hidden" name="status" value="sold">
+                    <button class="btn btn-xs" type="submit">Mark sold</button>
+                  </form>
+                  <form method="post" action="/listings/<%= l.id %>/status" style="display:inline">
+                    <input type="hidden" name="status" value="removed">
+                    <button class="btn btn-xs btn-ghost" type="submit">Remove</button>
+                  </form>
+                <% } else if (l.status === 'expired') { %>
+                  <form method="post" action="/listings/<%= l.id %>/relist" style="display:inline">
+                    <button class="btn btn-xs" type="submit">Relist</button>
+                  </form>
+                  <span class="muted small">Hidden from the board</span>
+                <% } %>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </table></div>
+      <% } %>
+    </section>
+
+    <section class="dash-panel" id="my-auctions">
+      <div class="sec-head">
+        <h2>My Auctions</h2>
+        <span class="spacer"></span>
+        <% if (typeof canSell === 'undefined' || canSell) { %><a class="btn btn-sm" href="/auctions/new">Start one</a><% } %>
+        <a class="btn btn-sm btn-ghost" href="/auctions">All live</a>
+      </div>
+      <% if (typeof myAuctions === 'undefined' || !myAuctions.length) { %>
+        <p class="muted">No auctions yet. Working a trade-in? Fire it live and let nearby dealers bid in real time.</p>
+      <% } else { %>
+        <div class="table-scroll"><table class="table">
+          <tr><th>Vehicle</th><th>Status</th><th>Ends / ended</th><th></th></tr>
+          <% myAuctions.forEach(a => { %>
+            <tr>
+              <td><a href="/auctions/<%= a.id %>"><%= a.year %> <%= a.make %> <%= a.model %></a></td>
+              <td><% if (a.status === 'live') { %><span class="live-badge">LIVE</span><% } else { %><%= a.status %><% } %></td>
+              <td><%= new Date(a.ends_at).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) %> ET</td>
+              <td><a href="/auctions/<%= a.id %>">Open</a></td>
+            </tr>
+          <% }) %>
+        </table></div>
+      <% } %>
+    </section>
+
+    <section class="panel" id="retail-old-age">
+      <div class="sec-head">
+        <h2>Retail Old Age</h2>
+        <span class="count-pill amber">Fixed price</span>
+        <p>Retail old age, priced to move. First dealer to grab it, owns it — no bidding, no games.</p>
+        <span class="spacer"></span>
+        <a class="btn btn-ghost btn-sm" href="/listings?lane=retail_old_age">View All</a>
+      </div>
+      <% if (typeof retailOldAge === 'undefined' || !retailOldAge.length) { %>
+        <p class="cc-empty">No Retail Old Age units on the board right now.</p>
+      <% } else { %>
+        <div class="roa-grid">
+          <% retailOldAge.forEach(l => { %>
+            <article class="roa">
+              <div class="thumb"><% if (l.photo) { %><img src="<%= l.photo %>" alt=""><% } else { %><div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:3rem">🚗</div><% } %></div>
+              <div class="roa-body">
+                <span class="days"><%= l.daysOnSite %></span>
+                <h3><a href="/listings/<%= l.id %>" style="color:inherit;text-decoration:none"><%= l.year %> <%= l.make %> <%= l.model %><% if (l.trim) { %> <%= l.trim %><% } %></a></h3>
+                <div class="meta"><% if (l.mileage) { %><%= Number(l.mileage).toLocaleString('en-US') %> mi · <% } %><%= l.dealership_name %></div>
+                <div class="roa-price"><span class="amt"><%= fmtMoney(l.price) %></span><a class="btn btn-red btn-sm" href="/listings/<%= l.id %>">Grab It</a></div>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+      <% } %>
+    </section>
+
+    <div class="split">
+      <section class="panel">
+        <div class="panel-head"><h3>Recent Activity</h3><p>The latest from your board.</p></div>
+        <% if (typeof recentNotifications === 'undefined' || !recentNotifications.length) { %>
+          <p class="cc-empty">Nothing yet — alerts land here when auctions go live, you're outbid, or a want matches.</p>
+        <% } else { %>
+          <ul class="feed">
+            <% recentNotifications.forEach(n => { %>
+              <li>
+                <span class="dot <%= ['auction_won', 'auction_sold'].includes(n.kind) ? 'green' : ['auction_outbid', 'auction_alert'].includes(n.kind) ? 'red' : ['want_match', 'stale_nudge', 'stale_expired'].includes(n.kind) ? 'gold' : '' %>"></span>
+                <span><b><%= n.message %></b><% if (n.ref_id) { %> <a href="<%= ['want_match', 'stale_nudge', 'stale_expired'].includes(n.kind) ? '/listings/' + n.ref_id : '/auctions/' + n.ref_id %>">Open</a><% } %><span class="when"><%= n.whenLabel %><% if (n.isNew) { %> · NEW<% } %></span></span>
+              </li>
+            <% }) %>
+          </ul>
+        <% } %>
+        <% if (typeof notifications !== 'undefined' && notifications.length) { %>
+          <p style="padding: 0 18px 14px; margin: 0;" class="muted small"><%= notifications.length %> new <%= notifications.length === 1 ? 'alert' : 'alerts' %> since your last visit.</p>
+        <% } %>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h3>Trade Partners</h3><p>Dealers you follow — their inventory, one tap away.</p></div>
+        <% if (typeof tradePartners === 'undefined' || !tradePartners.length) { %>
+          <p class="cc-empty">No trade partners yet. <a href="/settings#trade-partners">Add dealers you trade with</a> and their units show up here.</p>
+        <% } else { %>
+          <% tradePartners.slice(0, 5).forEach(tp => { %>
+            <div class="want-row"><span><%= tp.dealership_name %></span><a class="btn btn-xs btn-ghost" href="/listings?search_type=id&amp;member_number=<%= tp.member_number %>" style="margin-left:auto">Their inventory</a></div>
+          <% }) %>
+          <p style="padding: 14px 18px 18px; margin: 0;"><a class="btn btn-sm btn-ghost" href="/settings#trade-partners">Manage partners</a></p>
+        <% } %>
+      </section>
+    </div>
+
+    <% if (typeof isOwner !== 'undefined' && isOwner && typeof referralLink !== 'undefined' && referralLink) { %>
+    <div class="referral" id="referrals">
+      <div>
+        <h2>Fill the room. Earn a free month.</h2>
+        <p>Every dealer you bring on who pays gets you a month free. <%= referralCounts.earned %> earned · <%= referralCounts.pending %> pending.</p>
+      </div>
+      <div class="code-box">
+        <code><%= referralLink %></code>
+        <button class="btn btn-red btn-sm" type="button" data-copy-ref="<%= referralLink %>">Copy Link</button>
+      </div>
+    </div>
+    <% } %>
+
+    <div class="toast-zone" id="toastZone"></div>
+  </div>
 </div>
+</div>
+
+<script>
+(function () {
+  var zone = document.getElementById('toastZone');
+  function showToast(msg, ok) {
+    if (!zone) return;
+    var t = document.createElement('div');
+    t.className = 'toast';
+    t.innerHTML = '<span class="dot"' + (ok === false ? ' style="background:var(--red)"' : '') + '></span>' + msg;
+    zone.appendChild(t);
+    setTimeout(function () { t.remove(); }, 4200);
+  }
+
+  // Ticker: duplicate the items so the scroll loops seamlessly.
+  var tin = document.querySelector('.ticker-in');
+  if (tin) tin.innerHTML += tin.innerHTML;
+
+  // Stat count-up (final values are already in the HTML, so no-JS still shows real numbers).
+  document.querySelectorAll('.stat .num[data-count]').forEach(function (el) {
+    var target = Number(el.dataset.count);
+    var money = el.dataset.money === '1';
+    var fmt = function (v) { return (money ? '$' : '') + Math.round(v).toLocaleString('en-US'); };
+    if (!target) { el.textContent = fmt(0); return; }
+    var t0 = performance.now(), dur = 900;
+    var step = function (t) {
+      var p = Math.min(1, (t - t0) / dur);
+      el.textContent = fmt(target * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+
+  // Live countdowns, ticking every second from the server-rendered end time.
+  function fmtLeft(ms) {
+    if (ms <= 0) return 'Ended';
+    var s = Math.floor(ms / 1000);
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
+    return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
+  }
+  function tickTimers() {
+    document.querySelectorAll('[data-ends-ms]').forEach(function (el) {
+      var ms = Number(el.dataset.endsMs) - Date.now();
+      el.textContent = fmtLeft(ms);
+      el.classList.toggle('urgent', ms > 0 && ms <= 600000);
+    });
+  }
+  setInterval(tickTimers, 1000);
+  tickTimers();
+
+  // Fresh Metal filter.
+  var fi = document.querySelector('[data-fresh-filter]');
+  if (fi) fi.addEventListener('input', function () {
+    var q = fi.value.trim().toLowerCase();
+    var visible = 0;
+    document.querySelectorAll('[data-fresh-row]').forEach(function (r) {
+      var hit = !q || (r.dataset.search || '').toLowerCase().indexOf(q) !== -1;
+      r.style.display = hit ? '' : 'none';
+      if (hit) visible++;
+    });
+    var nr = document.querySelector('[data-no-results]');
+    if (nr) nr.style.display = visible ? 'none' : 'block';
+  });
+  var cf = document.querySelector('[data-clear-filter]');
+  if (cf) cf.addEventListener('click', function () {
+    if (fi) { fi.value = ''; fi.dispatchEvent(new Event('input')); }
+  });
+
+  // Command Center tabs. #inventory opens the Aged tab (the banner's target).
+  function activateTab(name) {
+    document.querySelectorAll('.dash-tab').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.tab === name);
+    });
+    document.querySelectorAll('[data-cc-pane]').forEach(function (p) {
+      p.style.display = p.dataset.ccPane === name ? '' : 'none';
+    });
+  }
+  document.querySelectorAll('.dash-tab').forEach(function (btn) {
+    btn.addEventListener('click', function () { activateTab(btn.dataset.tab); });
+  });
+  function agedFromHash() {
+    if (location.hash === '#inventory') activateTab('aged');
+  }
+  window.addEventListener('hashchange', agedFromHash);
+  agedFromHash();
+
+  // Dashboard bids: POST the real bid endpoint, update the card in place.
+  document.querySelectorAll('.dash-bid-form').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var card = f.closest('.auc');
+      if (!card) return;
+      var btn = f.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      fetch(f.action, { method: 'POST', body: new FormData(f), credentials: 'same-origin' })
+        .then(function (res) {
+          if (res.url.indexOf('error=') !== -1) {
+            var msg = 'That bid did not go through.';
+            try { msg = decodeURIComponent(new URL(res.url).searchParams.get('error') || msg); } catch (err) {}
+            showToast(msg, false);
+            if (btn) btn.disabled = false;
+            return;
+          }
+          var amount = Number(f.querySelector('input[name="amount"]').value);
+          var amtEl = card.querySelector('[data-bid-amt]');
+          if (amtEl) {
+            amtEl.textContent = '$' + amount.toLocaleString('en-US');
+            amtEl.classList.remove('flash'); void amtEl.offsetWidth; amtEl.classList.add('flash');
+          }
+          var countEl = card.querySelector('[data-bid-count]');
+          if (countEl) {
+            var n = parseInt(countEl.textContent, 10) || 0;
+            countEl.textContent = (n + 1) + ((n + 1) === 1 ? ' bid' : ' bids');
+          }
+          var meta = card.querySelector('[data-bid-meta]');
+          if (meta) meta.textContent = 'High: You';
+          var st = card.querySelector('.bid-status');
+          if (st) {
+            st.textContent = "You're the high bidder at $" + amount.toLocaleString('en-US') + ' — nice work.';
+            st.className = 'bid-status show winning';
+          }
+          showToast('Bid placed: $' + amount.toLocaleString('en-US') + '. You are winning.');
+        })
+        .catch(function () { f.submit(); });
+    });
+  });
+
+  // Copy the referral link.
+  var cp = document.querySelector('[data-copy-ref]');
+  if (cp) cp.addEventListener('click', function () {
+    var link = cp.dataset.copyRef;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link)
+        .then(function () { showToast('Referral link copied.'); })
+        .catch(function () { showToast('Copy failed — long-press the link to copy it.', false); });
+    } else {
+      showToast('Copy failed — long-press the link to copy it.', false);
+    }
+  });
+})();
+</script>
 
 <%- include('partials/footer') %>
