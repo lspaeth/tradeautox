@@ -420,8 +420,8 @@
           <ul class="feed">
             <% recentNotifications.forEach(n => { %>
               <li>
-                <span class="dot <%= ['auction_won', 'auction_sold'].includes(n.kind) ? 'green' : ['auction_outbid', 'auction_alert'].includes(n.kind) ? 'red' : ['want_match', 'stale_nudge', 'stale_expired'].includes(n.kind) ? 'gold' : '' %>"></span>
-                <span><b><%= n.message %></b><% if (n.ref_id) { %> <a href="<%= ['want_match', 'stale_nudge', 'stale_expired'].includes(n.kind) ? '/listings/' + n.ref_id : '/auctions/' + n.ref_id %>">Open</a><% } %><span class="when"><%= n.whenLabel %><% if (n.isNew) { %> · NEW<% } %></span></span>
+                <span class="dot <%= ['auction_won', 'auction_sold'].includes(n.kind) ? 'green' : ['auction_outbid', 'auction_alert'].includes(n.kind) ? 'red' : ['want_match', 'want_match_seller', 'stale_nudge', 'stale_expired'].includes(n.kind) ? 'gold' : '' %>"></span>
+                <span><b><%= n.message %></b><% if (n.ref_id) { %> <a href="<%= ['want_match', 'want_match_seller', 'stale_nudge', 'stale_expired'].includes(n.kind) ? '/listings/' + n.ref_id : '/auctions/' + n.ref_id %>">Open</a><% } %><span class="when"><%= n.whenLabel %><% if (n.isNew) { %> · NEW<% } %></span></span>
               </li>
             <% }) %>
           </ul>

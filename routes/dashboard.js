@@ -338,10 +338,11 @@ router.post('/trade-partners/:partnerId/remove', requireLogin, (req, res) => {
   res.redirect(backTo(req) + '?notice=' + encodeURIComponent('Trade partner removed.'));
 });
 
-// Save a Want (wish list): make + optional model, year range, max price,
-// radius around the dealer's own ZIP. Max 10 per dealer. When a matching
-// vehicle lists, the dealer gets an in-app alert + email; Wants are private
-// and never shown to anyone else.
+// Save a Want (wish list): make + optional model, year range, price range,
+// mileage range, radius around the dealer's own ZIP. Max 10 per dealer.
+// When a matching vehicle lists, the dealer gets an in-app alert + email
+// and the seller gets a match alert too (without ever learning who wants
+// the car); Wants are private and never shown to anyone else.
 router.post('/wants', requireLogin, (req, res) => {
   const dealer = db.getDealerById(req.session.dealerId);
   if (!dealer) return res.redirect('/login');
@@ -350,7 +351,11 @@ router.post('/wants', requireLogin, (req, res) => {
   const model = (req.body.model || '').trim();
   const yearMin = parseInt(req.body.year_min, 10) || null;
   const yearMax = parseInt(req.body.year_max, 10) || null;
-  const maxPrice = parseInt(String(req.body.max_price || '').replace(/[^0-9]/g, ''), 10) || null;
+  const num = (v) => parseInt(String(v || '').replace(/[^0-9]/g, ''), 10) || null;
+  const minPrice = num(req.body.min_price);
+  const maxPrice = num(req.body.max_price);
+  const mileageMin = num(req.body.mileage_min);
+  const mileageMax = num(req.body.mileage_max);
   const radiusRaw = (req.body.radius_miles || '').trim();
   const radiusMiles = radiusRaw === '' ? null
     : ([25, 50, 100, 250].includes(Number(radiusRaw)) ? Number(radiusRaw) : null);
@@ -358,10 +363,15 @@ router.post('/wants', requireLogin, (req, res) => {
   if (yearMin && (yearMin < 1900 || yearMin > 2100)) return fail('Enter a valid earliest year.');
   if (yearMax && (yearMax < 1900 || yearMax > 2100)) return fail('Enter a valid latest year.');
   if (yearMin && yearMax && yearMin > yearMax) return fail("The earliest year can't be after the latest year.");
+  if (minPrice && minPrice <= 0) return fail('Enter a valid min price.');
   if (maxPrice && maxPrice <= 0) return fail('Enter a valid max price.');
+  if (minPrice && maxPrice && minPrice > maxPrice) return fail("The min price can't be above the max price.");
+  if (mileageMin && mileageMin < 0) return fail('Enter a valid min mileage.');
+  if (mileageMax && mileageMax < 0) return fail('Enter a valid max mileage.');
+  if (mileageMin && mileageMax && mileageMin > mileageMax) return fail("The min mileage can't be above the max mileage.");
   if (radiusRaw !== '' && radiusMiles == null) return fail('Pick a valid radius for your Want.');
   if (db.countWants(dealer.id) >= 10) return fail('You already have 10 Wants — remove one before adding another.');
-  db.createWant(dealer.id, { make, model, yearMin, yearMax, maxPrice, radiusMiles });
+  db.createWant(dealer.id, { make, model, yearMin, yearMax, minPrice, maxPrice, mileageMin, mileageMax, radiusMiles });
   res.redirect(backTo(req) + '?notice=' + encodeURIComponent(
     `Want saved — we'll ping you when a ${make}${model ? ' ' + model : ''} lists${radiusMiles ? ` within ${radiusMiles} miles` : ''}.`));
 });

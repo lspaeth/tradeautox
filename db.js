@@ -146,9 +146,9 @@ CREATE TABLE IF NOT EXISTS trade_partners (
 );
 
 -- Wants (wish list, v1): a dealer saves a search — make, model, year range,
--- max price, radius around their own ZIP — and gets pinged when a matching
--- listing goes live. Wants are private: only the owning dealer ever sees
--- them (no board display, no admin list in v1).
+-- price range, mileage range, radius around their own ZIP — and gets pinged
+-- when a matching listing goes live. Wants are private: only the owning
+-- dealer ever sees them (no board display, no admin list in v1).
 CREATE TABLE IF NOT EXISTS wants (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   dealer_id INTEGER NOT NULL REFERENCES dealers(id) ON DELETE CASCADE,
@@ -156,7 +156,10 @@ CREATE TABLE IF NOT EXISTS wants (
   model TEXT,
   year_min INTEGER,
   year_max INTEGER,
+  min_price INTEGER, -- NULL = no floor
   max_price INTEGER,
+  mileage_min INTEGER, -- NULL = no floor
+  mileage_max INTEGER, -- NULL = no ceiling
   radius_miles INTEGER, -- NULL = anywhere
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -285,6 +288,16 @@ try {
   db.exec(`ALTER TABLE listings ADD COLUMN lane TEXT NOT NULL DEFAULT 'standard'`);
 } catch (e) {
   if (!/duplicate column name/i.test(String(e.message))) throw e;
+}
+
+// Best-effort migrations: min price + mileage range on wants (Dec 7, 2026).
+// Blank stays NULL = no bound, so existing wants match exactly as before.
+for (const col of ['min_price INTEGER', 'mileage_min INTEGER', 'mileage_max INTEGER']) {
+  try {
+    db.exec(`ALTER TABLE wants ADD COLUMN ${col}`);
+  } catch (e) {
+    if (!/duplicate column name/i.test(String(e.message))) throw e;
+  }
 }
 
 // Best-effort migrations: driver's-license scan check at signup. Only the
@@ -547,9 +560,9 @@ const listTradePartners = (dealerId) =>
   `).all(dealerId);
 
 // ---- wants (wish list) ----
-const createWant = (dealerId, { make, model, yearMin, yearMax, maxPrice, radiusMiles }) =>
-  db.prepare(`INSERT INTO wants (dealer_id, make, model, year_min, year_max, max_price, radius_miles) VALUES (?, ?, ?, ?, ?, ?, ?)`)
-    .run(dealerId, make, model || null, yearMin || null, yearMax || null, maxPrice || null, radiusMiles || null);
+const createWant = (dealerId, { make, model, yearMin, yearMax, minPrice, maxPrice, mileageMin, mileageMax, radiusMiles }) =>
+  db.prepare(`INSERT INTO wants (dealer_id, make, model, year_min, year_max, min_price, max_price, mileage_min, mileage_max, radius_miles) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(dealerId, make, model || null, yearMin || null, yearMax || null, minPrice || null, maxPrice || null, mileageMin || null, mileageMax || null, radiusMiles || null);
 
 const listWants = (dealerId) =>
   db.prepare(`SELECT * FROM wants WHERE dealer_id = ? ORDER BY created_at DESC`).all(dealerId);
