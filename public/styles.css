@@ -12,6 +12,10 @@
   --err: #ef4444;
 }
 * { box-sizing: border-box; }
+/* Backstop (Dec 7, 2026): a page must never scroll sideways. `clip` — not
+   `hidden` — so it never creates a scroll container and never breaks
+   position: sticky descendants (dashboard/admin sidebars). */
+html, body { overflow-x: clip; }
 body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.5; }
 .wrap { max-width: 1024px; margin: 0 auto; padding: 0 20px; }
 a { color: #ff5a4d; }

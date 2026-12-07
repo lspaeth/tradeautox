@@ -223,11 +223,15 @@
       }
 .dash .referral h2 { font-family: var(--display); font-size: 32px; text-transform: uppercase; margin: 0 0 5px; font-weight: 700; }
 .dash .referral p { margin: 0; color: #d8c491; font-size: 15.5px; max-width: 560px; }
-.dash .referral .code-box { margin-left: auto; display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
+.dash .referral .code-box { margin-left: auto; display: flex; gap: 9px; align-items: center; flex-wrap: wrap; min-width: 0; }
+.dash .referral > div { min-width: 0; }
 .dash .referral code {
         font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 17px; font-weight: 700;
         background: rgba(0,0,0,0.45); border: 1px dashed #8a6d1f; color: var(--amber);
         padding: 11px 16px; border-radius: 10px; letter-spacing: 0.06em;
+        /* The invite URL is one long unbreakable token; without this it forces
+           the banner (and the whole dashboard) wider than a phone screen. */
+        overflow-wrap: anywhere; min-width: 0;
       }
 .dash .toast-zone { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 90; display: flex; flex-direction: column; gap: 8px; align-items: center; width: min(92vw, 460px); }
 .dash .toast {
