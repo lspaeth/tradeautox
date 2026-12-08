@@ -1,0 +1,236 @@
+/* Marketplace + Live Auctions styles (Dec 8, 2026) — restyled to match the
+   rebuilt dashboard (public/dashboard.css): same dark panels, red accent,
+   Barlow / Barlow Condensed type, card hierarchy. Scoped under .boardpage
+   so nothing leaks onto other pages. Visual only: every link, form, filter
+   and control on these pages keeps its existing behavior. */
+.boardpage {
+  --bg-2: #0e1116;
+  --panel: #14181f;
+  --panel-2: #1a2029;
+  --line: #262e3a;
+  --line-soft: #1d232d;
+  --ink: #f3f5f7;
+  --muted: #9aa7b4;
+  --faint: #6b7885;
+  --red: #e8322a;
+  --amber: #ffb020;
+  --green: #31c471;
+  --radius: 14px;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "Barlow", "Segoe UI", sans-serif;
+  font-family: var(--body);
+  color: var(--ink);
+  min-width: 0;
+}
+.boardpage *, .boardpage *::before, .boardpage *::after { box-sizing: border-box; }
+
+/* ---- Hero band: eyebrow + big condensed title + real count pill ---- */
+.boardpage .board-hero {
+  position: relative; border: 1px solid var(--line); border-radius: 20px;
+  background: linear-gradient(100deg, #171c24, var(--panel) 55%, #101318);
+  padding: 28px 30px 26px; margin-bottom: 18px; overflow: hidden;
+}
+.boardpage .board-hero::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--red);
+}
+.boardpage .board-hero-row {
+  display: flex; gap: 22px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap;
+}
+.boardpage .board-hero-main { min-width: 0; flex: 1 1 320px; }
+.boardpage .eyebrow {
+  font-size: 12px; font-weight: 800; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--amber); margin: 0 0 8px;
+}
+.boardpage .board-hero h1 {
+  font-family: var(--display); font-weight: 700; text-transform: uppercase;
+  font-size: clamp(38px, 6vw, 58px); line-height: .95; letter-spacing: .01em; margin: 0 0 10px;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap; overflow-wrap: anywhere;
+}
+.boardpage .board-hero .lede { font-size: 16.5px; color: #d7dde4; margin: 0; max-width: 620px; }
+.boardpage .hero-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 16px; align-items: center; }
+.boardpage .count-pill {
+  background: var(--red); color: #fff; font-size: 13px; font-weight: 800;
+  border-radius: 999px; padding: 4px 12px; letter-spacing: .02em; white-space: nowrap;
+}
+.boardpage .count-pill.dark { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); }
+.boardpage .count-pill.amber { background: var(--amber); color: #231600; }
+.boardpage .live-dot {
+  width: 11px; height: 11px; border-radius: 50%; background: var(--red);
+  display: inline-block; flex: none; animation: board-pulse 1.6s ease-in-out infinite;
+}
+@keyframes board-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(232,50,42,.55); } 55% { box-shadow: 0 0 0 8px rgba(232,50,42,0); } }
+
+/* Vintel partner card sits in the hero on the board page. */
+.boardpage .partner-card {
+  background: var(--panel-2); border: 1px solid var(--line); border-left: 3px solid var(--red);
+  border-radius: var(--radius); padding: 16px 18px; max-width: 340px; flex: 1 1 260px; min-width: 0;
+}
+.boardpage .partner-label { color: var(--faint); }
+.boardpage .partner-headline { font-family: var(--display); font-size: 24px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; }
+.boardpage .partner-copy { color: var(--muted); overflow-wrap: anywhere; }
+
+/* ---- Buttons (dashboard language) ---- */
+.boardpage .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid var(--red); border-radius: 10px; font-weight: 700; font-size: 15px;
+  padding: 10px 18px; min-height: 44px; text-decoration: none; white-space: nowrap;
+  background: var(--red); color: #fff; box-shadow: 0 6px 18px rgba(232, 50, 42, .3);
+  font-family: var(--body); cursor: pointer;
+  transition: transform .12s ease, background .12s ease, border-color .12s ease;
+}
+.boardpage .btn:hover { background: #f04438; color: #fff; }
+.boardpage .btn:active { transform: translateY(1px) scale(.99); }
+.boardpage .btn-sm { padding: 7px 14px; min-height: 38px; font-size: 14px; border-radius: 8px; }
+.boardpage .btn-ghost { background: var(--panel-2); color: var(--ink); border-color: var(--line); box-shadow: none; }
+.boardpage .btn-ghost:hover { background: var(--panel-2); border-color: var(--faint); color: var(--ink); }
+
+/* ---- Search panel: type tabs + filters in one dashboard-style panel ---- */
+.boardpage .search-panel {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+  padding: 18px 20px 6px; margin-bottom: 18px;
+}
+.boardpage .search-types {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 14px;
+}
+.boardpage .search-types-label {
+  font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--faint); margin-right: 4px;
+}
+.boardpage .search-tab, .boardpage .partner-toggle {
+  display: inline-flex; align-items: center; padding: 8px 16px; min-height: 38px;
+  border-radius: 999px; background: transparent; border: 1px solid var(--line);
+  color: var(--muted); text-decoration: none; font-weight: 700; font-size: 14px; white-space: nowrap;
+}
+.boardpage .search-tab:hover, .boardpage .partner-toggle:hover { color: var(--ink); border-color: var(--faint); background: rgba(255,255,255,.03); }
+.boardpage .search-tab.active { background: var(--red); border-color: var(--red); color: #fff; }
+.boardpage .partner-toggle { margin-left: auto; }
+.boardpage .partner-toggle.on { background: var(--red); border-color: var(--red); color: #fff; }
+.boardpage .partner-toggle.on:hover { background: #f04438; color: #fff; }
+
+.boardpage .filters { display: flex; gap: 10px; margin: 0 0 14px; flex-wrap: wrap; align-items: center; }
+.boardpage .filters input, .boardpage .filters select {
+  background: var(--bg-2); border: 1px solid var(--line); color: var(--ink);
+  border-radius: 9px; padding: 10px 13px; font-size: 15px; font-family: var(--body);
+  min-height: 44px; min-width: 0; flex: 1 1 150px; margin-right: 0;
+}
+.boardpage .filters input::placeholder { color: var(--faint); }
+.boardpage .filters input:focus, .boardpage .filters select:focus {
+  outline: none; border-color: var(--red); box-shadow: 0 0 0 3px rgba(232, 50, 42, .22);
+}
+.boardpage .filters .btn { flex: none; }
+
+.boardpage .board-note { color: var(--muted); font-size: 14.5px; margin: 0 0 14px; overflow-wrap: anywhere; }
+.boardpage .board-note strong { color: var(--ink); }
+.boardpage .alert { border-radius: 12px; margin: 0 0 16px; overflow-wrap: anywhere; }
+
+/* ---- Section heads ---- */
+.boardpage .sec-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 30px 0 16px; }
+.boardpage .sec-head:first-of-type { margin-top: 6px; }
+.boardpage .sec-head h2 {
+  font-family: var(--display); font-weight: 700; text-transform: uppercase;
+  font-size: 32px; line-height: 1; margin: 0; letter-spacing: .015em;
+  display: flex; align-items: center; gap: 11px;
+}
+.boardpage .sec-head p { margin: 0; color: var(--muted); font-size: 14.5px; width: 100%; }
+
+/* ---- Vehicle cards ---- */
+.boardpage .grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px;
+}
+.boardpage .listing-card {
+  position: relative; display: block; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 16px; text-decoration: none; color: var(--ink); overflow: hidden; min-width: 0;
+  transition: border-color .12s ease, transform .12s ease, box-shadow .12s ease;
+}
+.boardpage .listing-card::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--line);
+}
+.boardpage .listing-card:hover {
+  border-color: #3d4756; transform: translateY(-2px);
+  box-shadow: 0 14px 34px rgba(0,0,0,.4); color: var(--ink);
+}
+.boardpage .listing-card:hover::before { background: var(--red); }
+.boardpage .listing-card-body { padding: 18px 20px 16px 22px; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.boardpage .listing-card h3 {
+  margin: 0; font-size: 19px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere;
+}
+.boardpage .card-specs { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; color: var(--muted); }
+.boardpage .card-specs b { color: var(--ink); font-weight: 600; }
+.boardpage .price {
+  font-family: var(--display); font-weight: 700; font-size: 36px; line-height: 1;
+  color: var(--ink); margin: 2px 0 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.boardpage .price .price-cap {
+  display: block; font-family: var(--body); font-size: 11.5px; font-weight: 800;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--faint); margin-bottom: 3px;
+}
+.boardpage .card-meta {
+  font-size: 13.5px; color: var(--muted); margin: 0; overflow-wrap: anywhere;
+  border-top: 1px solid var(--line-soft); padding-top: 10px;
+}
+.boardpage .card-meta b { color: var(--ink); font-weight: 600; }
+.boardpage .pending-pill {
+  display: inline-block; background: #2e2307; color: var(--amber); border: 1px solid #57450d;
+  font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+  border-radius: 999px; padding: 2px 9px; vertical-align: middle; white-space: nowrap;
+}
+.boardpage .lane-badge {
+  display: inline-block; background: var(--red); color: #fff; font-size: 11px; font-weight: 800;
+  letter-spacing: .06em; padding: 3px 9px; border-radius: 999px; vertical-align: middle; white-space: nowrap;
+}
+.boardpage .verified-badge {
+  display: inline-block; background: var(--red); color: #fff; font-weight: 800;
+  border-radius: 999px; letter-spacing: .04em; vertical-align: middle; white-space: nowrap;
+}
+.boardpage .verified-badge.sm { font-size: 11px; padding: 3px 9px; }
+.boardpage .live-badge {
+  display: inline-flex; align-items: center; gap: 7px; background: var(--red); color: #fff;
+  font-size: 11.5px; font-weight: 800; letter-spacing: .12em; padding: 4px 11px;
+  border-radius: 999px; vertical-align: middle; white-space: nowrap;
+}
+.boardpage .live-badge .live-dot { width: 7px; height: 7px; background: #fff; animation: none; }
+
+/* ---- Empty states: honest, dashboard-panel style ---- */
+.boardpage .empty-panel {
+  background: var(--panel); border: 1px dashed var(--line); border-radius: 16px;
+  padding: 30px 24px; text-align: center; color: var(--muted); font-size: 15.5px;
+}
+.boardpage .empty-panel p { margin: 0; overflow-wrap: anywhere; }
+
+/* ---- Recently ended table ---- */
+.boardpage .table-panel {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+  padding: 8px 20px 14px; overflow: hidden;
+}
+.boardpage .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.boardpage .table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.boardpage .table th, .boardpage .table td {
+  text-align: left; padding: 11px 8px; border-bottom: 1px solid var(--line-soft);
+  vertical-align: top; overflow-wrap: anywhere;
+}
+.boardpage .table tr:last-child td { border-bottom: 0; }
+.boardpage .table th {
+  color: var(--faint); font-size: 12px; font-weight: 800;
+  letter-spacing: .1em; text-transform: uppercase;
+}
+.boardpage .table td.veh { font-weight: 700; color: var(--ink); }
+.boardpage .table td.money { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.boardpage .table a { color: #ff5a4d; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.boardpage .table a:hover { text-decoration: underline; }
+
+/* ---- Phone-first ---- */
+@media (max-width: 760px) {
+  .boardpage .board-hero { padding: 22px 20px 20px; border-radius: 16px; }
+  .boardpage .partner-card { max-width: none; flex-basis: 100%; }
+  .boardpage .search-panel { padding: 16px 16px 4px; }
+  .boardpage .partner-toggle { margin-left: 0; }
+  .boardpage .filters input, .boardpage .filters select { flex: 1 1 130px; font-size: 16px; }
+  .boardpage .filters .btn { flex: 1 1 auto; }
+  .boardpage .grid { grid-template-columns: 1fr; }
+  .boardpage .sec-head h2 { font-size: 28px; }
+  .boardpage .table-panel { padding: 6px 14px 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boardpage .live-dot { animation: none; }
+  .boardpage .listing-card, .boardpage .btn { transition: none; }
+}

@@ -1,49 +1,81 @@
 <%- include('partials/header') %>
+<link rel="stylesheet" href="/board.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Live Auctions uses the wider dashboard column on desktop. */
+  main.wrap { max-width: 1280px; }
+</style>
 
-<h1>Live auctions <span class="live-dot" title="Live"></span></h1>
-<p class="muted">Real-time wholesale bidding on trade-ins. When a dealer needs a number <em>now</em>, the car goes live and dealers nearby bid.</p>
-
-<p><a class="btn" href="/auctions/new">Start a live auction</a></p>
-
-<% if (!viewerZip) { %>
-  <p class="alert warn">Set your dealership ZIP on your <a href="/dashboard">dashboard</a> to see distances and get auction alerts near you.</p>
-<% } %>
-
-<h2>Live now</h2>
-<% if (!live.length) { %>
-  <p class="muted">No live auctions right now. When a dealer starts one inside your radius, you'll get an alert here and by email.</p>
-<% } else { %>
-  <div class="grid">
-    <% live.forEach(a => { %>
-      <a class="listing-card" href="/auctions/<%= a.id %>">
-        <div class="listing-card-body">
-          <h3><span class="live-badge">LIVE</span> <%= a.year %> <%= a.make %> <%= a.model %><% if (a.trim) { %> <%= a.trim %><% } %></h3>
-          <p class="price"><%= a.high_bid ? fmtMoney(a.high_bid) + ' high bid' : 'No bids yet' %></p>
-          <p class="muted small">
-            <%= a.dealership_name %><% if (a.distance != null) { %> · <%= a.distance %> mi away<% } %>
-            · ends <%= new Date(a.ends_at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) %> ET
-            · <%= a.bid_count %> bid<%= a.bid_count === 1 ? '' : 's' %>
-          </p>
+<div class="boardpage">
+  <div class="board-hero">
+    <div class="board-hero-row">
+      <div class="board-hero-main">
+        <p class="eyebrow">Live Auctions · Approved dealers only</p>
+        <h1>Live auctions <span class="live-dot" title="Live"></span></h1>
+        <p class="lede">Real-time wholesale bidding on trade-ins. When a dealer needs a number <em>now</em>, the car goes live and dealers nearby bid.</p>
+        <div class="hero-meta">
+          <span class="count-pill"><%= live.length %> live</span>
+          <a class="btn" href="/auctions/new">Start a live auction</a>
         </div>
-      </a>
-    <% }) %>
+      </div>
+    </div>
   </div>
-<% } %>
 
-<% if (recent.length) { %>
-  <h2>Recently ended</h2>
-  <div class="table-scroll"><table class="table">
-    <tr><th>Vehicle</th><th>Seller</th><th>Result</th><th>High bid</th><th></th></tr>
-    <% recent.forEach(a => { %>
-      <tr>
-        <td><%= a.year %> <%= a.make %> <%= a.model %><% if (a.trim) { %> <%= a.trim %><% } %></td>
-        <td><%= a.dealership_name %></td>
-        <td><%= a.status %></td>
-        <td><%= a.high_bid ? fmtMoney(a.high_bid) : '—' %></td>
-        <td><a href="/auctions/<%= a.id %>">View</a></td>
-      </tr>
-    <% }) %>
-  </table></div>
-<% } %>
+  <% if (!viewerZip) { %>
+    <p class="alert warn">Set your dealership ZIP on your <a href="/dashboard">dashboard</a> to see distances and get auction alerts near you.</p>
+  <% } %>
+
+  <div class="sec-head">
+    <h2><% if (live.length) { %><span class="live-dot"></span><% } %>Live now</h2>
+    <span class="count-pill"><%= live.length %> live</span>
+  </div>
+  <% if (!live.length) { %>
+    <div class="empty-panel">
+      <p>No live auctions right now. When a dealer starts one inside your radius, you'll get an alert here and by email.</p>
+    </div>
+  <% } else { %>
+    <div class="grid">
+      <% live.forEach(a => { %>
+        <a class="listing-card" href="/auctions/<%= a.id %>">
+          <div class="listing-card-body">
+            <h3><span class="live-badge"><span class="live-dot"></span>LIVE</span> <%= a.year %> <%= a.make %> <%= a.model %><% if (a.trim) { %> <%= a.trim %><% } %></h3>
+            <% if (a.mileage) { %>
+              <div class="card-specs"><span><b><%= Number(a.mileage).toLocaleString('en-US') %></b> mi</span></div>
+            <% } %>
+            <p class="price"><span class="price-cap">High bid</span><%= a.high_bid ? fmtMoney(a.high_bid) : 'No bids yet' %></p>
+            <p class="card-meta">
+              <b><%= a.dealership_name %></b><% if (a.distance != null) { %> · <%= a.distance %> mi away<% } %>
+              · ends <%= new Date(a.ends_at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) %> ET
+              · <%= a.bid_count %> bid<%= a.bid_count === 1 ? '' : 's' %>
+            </p>
+          </div>
+        </a>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <% if (recent.length) { %>
+    <div class="sec-head">
+      <h2>Recently ended</h2>
+      <span class="count-pill dark"><%= recent.length %></span>
+    </div>
+    <div class="table-panel">
+      <div class="table-scroll"><table class="table">
+        <tr><th>Vehicle</th><th>Seller</th><th>Result</th><th>High bid</th><th></th></tr>
+        <% recent.forEach(a => { %>
+          <tr>
+            <td class="veh"><%= a.year %> <%= a.make %> <%= a.model %><% if (a.trim) { %> <%= a.trim %><% } %></td>
+            <td><%= a.dealership_name %></td>
+            <td><%= a.status %></td>
+            <td class="money"><%= a.high_bid ? fmtMoney(a.high_bid) : '—' %></td>
+            <td><a href="/auctions/<%= a.id %>">View</a></td>
+          </tr>
+        <% }) %>
+      </table></div>
+    </div>
+  <% } %>
+</div>
 
 <%- include('partials/footer') %>
