@@ -1,20 +1,32 @@
 <%- include('partials/header') %>
+<link rel="stylesheet" href="/dealer.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  main.wrap { max-width: 1280px; }
+</style>
 <% const editMode = typeof isEdit !== 'undefined' && isEdit; %>
 <% const l = typeof listing !== 'undefined' ? listing : null; %>
 
-<h1><%= heading %></h1>
+<div class="dealerpage">
+  <div class="dealer-hero">
+    <p class="eyebrow">Sell a vehicle · Approved dealers only</p>
+    <h1><%= heading %></h1>
 <% if (isAdmin) { %>
-  <p class="muted">Demo listing — it will appear on the board under the seller <strong>TradeAutoX (demo)</strong>.</p>
+  <p class="lede">Demo listing — it will appear on the board under the seller <strong>TradeAutoX (demo)</strong>.</p>
 <% } else if (editMode && l && l.status === 'draft') { %>
-  <p class="muted">Changes save to the draft — it stays off the board until the photos are complete (15+, at least 5 exterior and 5 interior).</p>
+  <p class="lede">Changes save to the draft — it stays off the board until the photos are complete (15+, at least 5 exterior and 5 interior).</p>
 <% } else if (editMode) { %>
-  <p class="muted">Changes save to the live listing.</p>
+  <p class="lede">Changes save to the live listing.</p>
 <% } else { %>
-  <p class="muted">Unlimited listings included with your membership. 15–20 photos to go live — at least 5 exterior and 5 interior.</p>
+  <p class="lede">Unlimited listings included with your membership. 15–20 photos to go live — at least 5 exterior and 5 interior.</p>
 <% } %>
+  </div>
 
 <% if (error) { %><p class="alert error"><%= error %></p><% } %>
 
+<div class="form-panel">
 <form class="form" method="post" action="<%= formAction %>"<% if (!editMode) { %> enctype="multipart/form-data"<% } %>>
   <div class="row">
     <label>VIN <span class="muted small">(type it, scan the barcode, or snap a photo — we'll fill in the rest)</span>
@@ -72,6 +84,8 @@
   <% } %>
   <button class="btn" type="submit"><%= editMode ? 'Save changes' : 'Post listing' %></button>
 </form>
+</div>
+</div>
 
 <script>
 // Live photo counter: 15 to publish, at least 5 exterior + 5 interior.

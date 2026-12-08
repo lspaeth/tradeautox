@@ -1,10 +1,10 @@
 // TradeAutoX service worker — cache the app shell, pass everything else through.
-// v5 (Dec 8, 2026): board.css added (Marketplace + Live Auctions redesign
-// to match the dashboard); styles.css, dashboard.css, admin.css and
-// board.css are network-first so design changes show up immediately
+// v6 (Dec 8, 2026): dealer.css added (remaining dealer pages redesign
+// to match the dashboard); styles.css, dashboard.css, admin.css, board.css
+// and dealer.css are network-first so design changes show up immediately
 // instead of being stuck behind an old cached copy.
-const CACHE = 'tradeautox-shell-v5';
-const SHELL = ['/styles.css', '/dashboard.css', '/admin.css', '/board.css', '/logo.png', '/icon-192.png', '/icon-512.png', '/manifest.json'];
+const CACHE = 'tradeautox-shell-v6';
+const SHELL = ['/styles.css', '/dashboard.css', '/admin.css', '/board.css', '/dealer.css', '/logo.png', '/icon-192.png', '/icon-512.png', '/manifest.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -37,9 +37,9 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       }).catch(() => cached);
-      // styles.css + dashboard.css + admin.css + board.css: network first (design must never be stale),
+      // styles.css + dashboard.css + admin.css + board.css + dealer.css: network first (design must never be stale),
       // cache as offline fallback. Other shell assets: cache first. Pages: network first.
-      if (url.pathname === '/styles.css' || url.pathname === '/dashboard.css' || url.pathname === '/admin.css' || url.pathname === '/board.css') return network.then((res) => res).catch(() => cached);
+      if (url.pathname === '/styles.css' || url.pathname === '/dashboard.css' || url.pathname === '/admin.css' || url.pathname === '/board.css' || url.pathname === '/dealer.css') return network.then((res) => res).catch(() => cached);
       return SHELL.includes(url.pathname) ? (cached || network) : network.then((res) => res).catch(() => cached);
     })
   );

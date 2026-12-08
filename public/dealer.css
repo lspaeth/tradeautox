@@ -1,0 +1,211 @@
+/* Remaining dealer pages (Dec 8, 2026): Sell a vehicle / listing photos,
+   Wants, Settings (including Trade Partners + Referrals), and dealer login.
+   Matches dashboard.css/board.css tokens. Scoped under .dealerpage; visual
+   only — routes, forms, fields, buttons, links, and behavior are unchanged. */
+.dealerpage {
+  --bg-2: #0e1116;
+  --panel: #14181f;
+  --panel-2: #1a2029;
+  --line: #262e3a;
+  --line-soft: #1d232d;
+  --ink: #f3f5f7;
+  --muted: #9aa7b4;
+  --faint: #6b7885;
+  --red: #e8322a;
+  --amber: #ffb020;
+  --green: #31c471;
+  --radius: 14px;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "Barlow", "Segoe UI", sans-serif;
+  font-family: var(--body);
+  color: var(--ink);
+  min-width: 0;
+}
+.dealerpage *, .dealerpage *::before, .dealerpage *::after { box-sizing: border-box; }
+.dealerpage a { color: #ff5a4d; overflow-wrap: anywhere; }
+.dealerpage .muted { color: var(--muted); overflow-wrap: anywhere; }
+.dealerpage .small { font-size: 14px; }
+.dealerpage strong { color: var(--ink); }
+
+/* Hero */
+.dealerpage .dealer-hero {
+  position: relative; border: 1px solid var(--line); border-radius: 20px;
+  background: linear-gradient(100deg, #171c24, var(--panel) 55%, #101318);
+  padding: 28px 30px 26px; margin-bottom: 18px; overflow: hidden;
+}
+.dealerpage .dealer-hero::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--red);
+}
+.dealerpage .eyebrow {
+  font-size: 12px; font-weight: 800; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--amber); margin: 0 0 8px;
+}
+.dealerpage .dealer-hero h1 {
+  font-family: var(--display); font-weight: 700; text-transform: uppercase;
+  font-size: clamp(38px, 6vw, 58px); line-height: .95; letter-spacing: .01em;
+  margin: 0 0 10px; overflow-wrap: anywhere;
+}
+.dealerpage .dealer-hero .lede { font-size: 16.5px; color: #d7dde4; margin: 0; max-width: 760px; overflow-wrap: anywhere; }
+.dealerpage .hero-meta { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 16px; align-items: center; }
+.dealerpage .count-pill {
+  background: var(--red); color: #fff; font-size: 13px; font-weight: 800;
+  border-radius: 999px; padding: 4px 12px; letter-spacing: .02em; white-space: nowrap;
+}
+.dealerpage .count-pill.dark { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); }
+.dealerpage .count-pill.amber { background: var(--amber); color: #231600; }
+.dealerpage .hero-links { margin: 14px 0 0; color: var(--muted); font-size: 14.5px; }
+.dealerpage .hero-links a { font-weight: 700; text-decoration: none; }
+.dealerpage .hero-links a:hover { text-decoration: underline; }
+
+/* Panels and section heads */
+.dealerpage .panel {
+  position: relative; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 16px; padding: 22px 24px; margin: 0 0 18px; min-width: 0; overflow: hidden;
+}
+.dealerpage .panel::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--line);
+}
+.dealerpage .panel:hover::before { background: var(--red); }
+.dealerpage .panel h2 {
+  font-family: var(--display); font-weight: 700; text-transform: uppercase;
+  font-size: 30px; line-height: 1; letter-spacing: .015em; margin: 0 0 12px;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; overflow-wrap: anywhere;
+}
+.dealerpage .panel p { overflow-wrap: anywhere; }
+.dealerpage .panel > p:first-of-type { margin-top: 0; }
+.dealerpage .section-title {
+  font-family: var(--display); font-weight: 700; text-transform: uppercase;
+  font-size: 32px; line-height: 1; margin: 28px 0 16px; overflow-wrap: anywhere;
+}
+
+/* Buttons */
+.dealerpage .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid var(--red); border-radius: 10px; font-weight: 700; font-size: 15px;
+  padding: 10px 18px; min-height: 44px; text-decoration: none; white-space: normal;
+  background: var(--red); color: #fff; box-shadow: 0 6px 18px rgba(232, 50, 42, .3);
+  font-family: var(--body); cursor: pointer; text-align: center;
+  transition: transform .12s ease, background .12s ease, border-color .12s ease;
+}
+.dealerpage .btn:hover { background: #f04438; color: #fff; }
+.dealerpage .btn:active { transform: translateY(1px) scale(.99); }
+.dealerpage .btn-sm { padding: 7px 14px; min-height: 38px; font-size: 14px; border-radius: 8px; }
+.dealerpage .btn-xs { padding: 5px 10px; min-height: 32px; font-size: 13px; border-radius: 8px; }
+.dealerpage .btn-ghost { background: var(--panel-2); color: var(--ink); border-color: var(--line); box-shadow: none; }
+.dealerpage .btn-ghost:hover { background: var(--panel-2); border-color: var(--faint); color: var(--ink); }
+
+/* Forms */
+.dealerpage .form {
+  max-width: none; background: transparent; border: 0; border-radius: 0; padding: 0; min-width: 0;
+}
+.dealerpage .form-panel {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+  padding: 24px; margin-bottom: 18px; min-width: 0;
+}
+.dealerpage .form label {
+  display: block; margin-bottom: 16px; font-weight: 700; color: var(--ink);
+  min-width: 0; overflow-wrap: anywhere;
+}
+.dealerpage .form input, .dealerpage .form textarea, .dealerpage .form select,
+.dealerpage .panel > label input {
+  display: block; width: 100%; max-width: 100%; min-width: 0; margin-top: 7px;
+  background: var(--bg-2); border: 1px solid var(--line); color: var(--ink);
+  border-radius: 9px; padding: 11px 13px; font-size: 15px; font-family: var(--body);
+  min-height: 44px;
+}
+.dealerpage .form textarea { min-height: 120px; resize: vertical; }
+.dealerpage .form input::placeholder, .dealerpage .form textarea::placeholder { color: var(--faint); }
+.dealerpage .form input:focus, .dealerpage .form textarea:focus, .dealerpage .form select:focus,
+.dealerpage .panel > label input:focus {
+  outline: none; border-color: var(--red); box-shadow: 0 0 0 3px rgba(232, 50, 42, .22);
+}
+.dealerpage .form input[type="file"] { padding: 10px 12px; }
+.dealerpage .form input[type="checkbox"] {
+  display: inline-block; width: 18px; height: 18px; min-height: 0; margin: 0;
+  accent-color: var(--red); flex: none;
+}
+.dealerpage .form .row {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 0 14px; min-width: 0;
+}
+.dealerpage .form fieldset.colors {
+  border: 1px solid var(--line); border-radius: 12px; background: var(--bg-2);
+  padding: 14px 16px 8px; margin: 0 0 16px; min-width: 0;
+}
+.dealerpage .form fieldset.colors legend { font-weight: 800; padding: 0 6px; }
+.dealerpage .form fieldset.colors .color-checks { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 4px; }
+.dealerpage .form label.check {
+  display: inline-flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 8px;
+}
+.dealerpage .vin-wrap { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; margin-top: 7px; }
+.dealerpage .vin-wrap input { flex: 1 1 220px; margin-top: 0; }
+.dealerpage .vin-wrap .btn { flex: 0 1 auto; }
+.dealerpage #vin-status, .dealerpage #photo-count { overflow-wrap: anywhere; }
+.dealerpage .pw-wrap { position: relative; display: block; margin-top: 7px; }
+.dealerpage .pw-wrap input { margin-top: 0; padding-right: 48px; }
+.dealerpage .pw-toggle { color: var(--muted); }
+
+/* Alerts */
+.dealerpage .alert { border-radius: 12px; margin: 0 0 16px; padding: 13px 16px; overflow-wrap: anywhere; }
+.dealerpage .alert.ok { background: #052e16; color: #86efac; border: 1px solid #14532d; }
+.dealerpage .alert.warn { background: #2e2307; color: #fcd34d; border: 1px solid #57450d; }
+.dealerpage .alert.error { background: #450a0a; color: #fca5a5; border: 1px solid #7f1d1d; }
+.dealerpage .alert a { color: inherit; font-weight: 800; }
+
+/* Tables / lists */
+.dealerpage .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+.dealerpage .table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.dealerpage .table th, .dealerpage .table td {
+  text-align: left; padding: 11px 8px; border-bottom: 1px solid var(--line-soft);
+  vertical-align: top; overflow-wrap: anywhere; min-width: 0;
+}
+.dealerpage .table tr:last-child td { border-bottom: 0; }
+.dealerpage .table th {
+  color: var(--faint); font-size: 12px; font-weight: 800;
+  letter-spacing: .1em; text-transform: uppercase;
+}
+.dealerpage .table select {
+  max-width: 100%; background: var(--bg-2); border: 1px solid var(--line); color: var(--ink);
+  border-radius: 8px; padding: 8px 10px; font-family: var(--body); min-height: 38px;
+}
+.dealerpage .table .btn { margin: 2px 4px 2px 0; }
+
+/* Referral link + photo flow */
+.dealerpage #referral-link { overflow-wrap: anywhere; }
+.dealerpage .photo-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+  gap: 10px; margin: 0 0 18px;
+}
+.dealerpage .photo-grid img {
+  width: 100%; height: 112px; object-fit: cover; border-radius: 10px;
+  border: 1px solid var(--line); display: block; background: var(--bg-2);
+}
+.dealerpage .back-links { margin: 18px 0 0; color: var(--muted); overflow-wrap: anywhere; }
+.dealerpage .back-links a { font-weight: 700; text-decoration: none; }
+.dealerpage .back-links a:hover { text-decoration: underline; }
+
+/* Dealer login */
+.dealerpage.login-page { max-width: 560px; margin: 18px auto 0; }
+.dealerpage .login-card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+  padding: 26px; margin-bottom: 16px; box-shadow: 0 18px 44px rgba(0,0,0,.32);
+}
+.dealerpage .login-logo { display: block; width: min(240px, 80%); height: auto; margin: 0 auto 22px; }
+.dealerpage .login-card .btn[type="submit"] { width: 100%; }
+.dealerpage .login-links { text-align: center; color: var(--muted); overflow-wrap: anywhere; }
+.dealerpage .login-links a { font-weight: 700; text-decoration: none; }
+.dealerpage .login-links a:hover { text-decoration: underline; }
+
+@media (max-width: 760px) {
+  .dealerpage .dealer-hero { padding: 22px 20px 20px; border-radius: 16px; }
+  .dealerpage .panel, .dealerpage .form-panel, .dealerpage .login-card { padding: 19px 16px; border-radius: 14px; }
+  .dealerpage .panel h2 { font-size: 27px; }
+  .dealerpage .form input, .dealerpage .form textarea, .dealerpage .form select,
+  .dealerpage .panel > label input { font-size: 16px; }
+  .dealerpage .vin-wrap .btn { flex: 1 1 130px; }
+  .dealerpage .photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dealerpage .photo-grid img { height: 96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dealerpage .btn { transition: none; }
+}

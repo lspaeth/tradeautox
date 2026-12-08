@@ -1,15 +1,20 @@
 <%- include('partials/header') %>
+<link rel="stylesheet" href="/dealer.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  main.wrap { max-width: 1520px; }
-  .form fieldset.colors { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px 10px; margin: 0 0 14px; }
-  .form fieldset.colors legend { font-weight: 700; padding: 0 6px; }
-  .form fieldset.colors .color-checks { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 4px; }
-  .form fieldset.colors label.check { margin-bottom: 6px; }
+  main.wrap { max-width: 1280px; }
 </style>
 
-<h1>Wants</h1>
-<p class="muted"><%= dealer.dealership_name %> — <%= dealer.contact_name %> (<%= dealer.email %>)</p>
-<p class="muted small"><a href="/dashboard">← Back to dashboard</a></p>
+<div class="dealerpage">
+  <div class="dealer-hero">
+    <p class="eyebrow">Wants · Approved dealers only</p>
+    <h1>Wants</h1>
+    <p class="lede"><%= dealer.dealership_name %> — <%= dealer.contact_name %> (<%= dealer.email %>)</p>
+    <div class="hero-meta"><span class="count-pill"><%= typeof wants !== 'undefined' && wants ? wants.length : 0 %> saved</span></div>
+    <p class="hero-links"><a href="/dashboard">← Back to dashboard</a></p>
+  </div>
 
 <% if (typeof notice !== 'undefined' && notice) { %><p class="alert ok"><%= notice %></p><% } %>
 <% if (typeof error !== 'undefined' && error) { %><p class="alert error"><%= error %></p><% } %>
@@ -85,5 +90,7 @@
     </table></div>
   <% } %>
 </section>
+
+</div>
 
 <%- include('partials/footer') %>

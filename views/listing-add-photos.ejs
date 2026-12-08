@@ -1,6 +1,18 @@
 <%- include('partials/header') %>
+<link rel="stylesheet" href="/dealer.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  main.wrap { max-width: 1280px; }
+</style>
 
-<h1>Add photos — <%= listing.year %> <%= listing.make %> <%= listing.model %></h1>
+<div class="dealerpage">
+  <div class="dealer-hero">
+    <p class="eyebrow">Sell a vehicle · Approved dealers only</p>
+    <h1>Add photos — <%= listing.year %> <%= listing.make %> <%= listing.model %></h1>
+    <div class="hero-meta"><span class="count-pill"><%= counts.total %> of 15 photos</span><span class="count-pill dark"><%= counts.exterior %> exterior · <%= counts.interior %> interior</span></div>
+  </div>
 <% if (listing.status === 'draft') { %>
   <p class="alert warn">This listing is a <strong>draft</strong> — it's not on the board yet. Add photos until it hits 15 (at least 5 exterior, 5 interior) and it goes live automatically.</p>
 <% } else { %>
@@ -13,6 +25,7 @@
 <% if (error) { %><p class="alert error"><%= error %></p><% } %>
 <% if (notice) { %><p class="alert ok"><%= notice %></p><% } %>
 
+<div class="form-panel">
 <form class="form" method="post" action="/listings/<%= listing.id %>/photos" enctype="multipart/form-data">
   <label>Exterior photos <span class="muted small">(up to 10 — outside shots: front, sides, rear)</span>
     <input type="file" id="photos-exterior" name="photos_exterior" accept="image/*" multiple>
@@ -23,17 +36,20 @@
   <p id="photo-count" class="muted small" aria-live="polite"></p>
   <button class="btn" type="submit">Add photos</button>
 </form>
+</div>
 
 <% if (photos.length) { %>
-  <h2>Photos on this listing (<%= photos.length %>)</h2>
-  <div style="display:flex;flex-wrap:wrap;gap:8px">
+  <h2 class="section-title">Photos on this listing (<%= photos.length %>)</h2>
+  <div class="photo-grid">
     <% photos.forEach(p => { %>
-      <img src="<%= p.path %>" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:6px">
+      <img src="<%= p.path %>" alt="">
     <% }) %>
   </div>
 <% } %>
 
-<p><a href="/dashboard">Back to dashboard</a><% if (listing.status !== 'draft') { %> · <a href="/listings/<%= listing.id %>">Back to listing</a><% } %></p>
+<p class="back-links"><a href="/dashboard">Back to dashboard</a><% if (listing.status !== 'draft') { %> · <a href="/listings/<%= listing.id %>">Back to listing</a><% } %></p>
+
+</div>
 
 <script>
 // Live counter, seeded with the photos already on the listing.
