@@ -60,7 +60,7 @@ router.post('/signup', upload.single('license_photo'), async (req, res) => {
     if (!COMPANY_TYPES.includes(company_type)) {
       return res.status(400).render('signup', { error: 'Please choose a company type.', form_ts: Date.now() });
     }
-    if (dealer_type !== 'franchise' && dealer_type !== 'other') {
+    if (dealer_type !== 'franchise' && dealer_type !== 'independent' && dealer_type !== 'other') {
       return res.status(400).render('signup', { error: 'Please choose your dealer type.', form_ts: Date.now() });
     }
     const phoneDigits = String(phone || '').replace(/\D/g, '');
