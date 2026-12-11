@@ -7,7 +7,7 @@
 <% } else { %>
   <p class="muted">Create your own TradeAutoX admin login. This link works once and expires after 48 hours.</p>
   <% if (error) { %><p class="alert error"><%= error %></p><% } %>
-  <form class="form" method="post">
+  <form class="form" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <label>Email<input type="email" name="email" value="<%= email %>" required autocomplete="email"></label>
     <label>Password (min 8 characters)
       <span class="pw-wrap">

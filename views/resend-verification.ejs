@@ -5,7 +5,7 @@
 <% if (error) { %><p class="alert error"><%= error %></p><% } %>
 <% if (notice) { %><p class="alert ok"><%= notice %></p><% } %>
 
-<form class="form" method="post" action="/resend-verification">
+<form class="form" method="post" action="/resend-verification"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <label>Email
     <input type="email" name="email" required>
   </label>

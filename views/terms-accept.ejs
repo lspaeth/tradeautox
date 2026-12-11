@@ -11,7 +11,7 @@
   <p><a href="/terms" target="_blank" rel="noopener">Read the full Terms of Service</a> — and the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
 </section>
 
-<form method="post" action="/terms/accept">
+<form method="post" action="/terms/accept"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <button class="btn" type="submit">I accept the updated Terms</button>
 </form>
 <p class="muted small">Your acceptance is recorded with today's date, the same as at signup.</p>

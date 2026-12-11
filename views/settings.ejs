@@ -38,7 +38,7 @@
   <h2>Dealership address</h2>
   <p class="muted small">Your ZIP powers radius search on the board and decides which live auctions can alert you (alerts are opt-in below). Your street address appears on deal sheets so buyers know where to pick up.</p>
   <% if (typeof isOwner !== 'undefined' && isOwner) { %>
-  <form class="form" method="post" action="/dashboard/zip">
+  <form class="form" method="post" action="/dashboard/zip"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <div class="row">
       <label>Street address
         <input name="address" value="<%= dealer.address || '' %>" autocomplete="street-address">
@@ -66,7 +66,7 @@
 <section class="panel">
   <h2>Live auction alerts</h2>
   <p class="muted small">Say yes and we'll notify you — in the app and by email — the moment another dealer near you starts a live auction. Leave it off and you won't hear about new auctions (outbid, won, and sold notices on your own deals always come through).</p>
-  <form class="form" method="post" action="/dashboard/live-auction-alerts">
+  <form class="form" method="post" action="/dashboard/live-auction-alerts"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <label>Notify me when a live auction starts near me
       <select name="enabled">
         <option value="0"<%= dealer.notify_live_auctions ? '' : ' selected' %>>Off — don't alert me</option>
@@ -87,7 +87,7 @@
   <% } else if (dealer.membership_status === 'active') { %>
     <p class="alert ok"><strong>Active member.</strong> Your $599/month membership is current.</p>
     <% if (typeof isOwner !== 'undefined' && isOwner) { %>
-    <form method="post" action="/billing/portal" style="display:inline">
+    <form method="post" action="/billing/portal" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <button class="btn btn-sm" type="submit">Manage billing</button>
     </form>
     <p class="muted small">Update your card, view invoices, or cancel from the secure billing portal.</p>
@@ -97,7 +97,7 @@
   <% } else if (dealer.membership_status === 'past_due') { %>
     <p class="alert error"><strong>Payment past due.</strong> Your last $599 charge failed and Stripe is retrying your card. You can keep trading meanwhile, but update your payment method soon — if the retries run out, your subscription ends and your access is paused.</p>
     <% if (typeof isOwner !== 'undefined' && isOwner) { %>
-    <form method="post" action="/billing/portal" style="display:inline">
+    <form method="post" action="/billing/portal" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <button class="btn btn-sm" type="submit">Update payment method</button>
     </form>
     <% } else { %>
@@ -107,7 +107,7 @@
     <p><strong>You're approved!</strong> Activate your membership to start buying and selling — first 30 days free, then $599/month.</p>
     <% if (typeof isOwner !== 'undefined' && isOwner) { %>
     <% if (stripeConfigured) { %>
-      <form method="post" action="/billing/checkout">
+      <form method="post" action="/billing/checkout"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <button class="btn" type="submit">Start free 30-day trial</button>
       </form>
     <% } else { %>
@@ -149,7 +149,7 @@
 <section class="panel">
   <h2>Employee logins</h2>
   <p class="muted small">Let people at your dealership sign in with their own email. Give each person the access they need — sell only, buy only, or both. Nobody but you touches billing, your address, or other employees.</p>
-  <form class="form" method="post" action="/dashboard/employee-logins">
+  <form class="form" method="post" action="/dashboard/employee-logins"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <label>Employee logins
       <select name="enabled">
         <option value="0"<%= dealer.employee_logins_enabled ? '' : ' selected' %>>Off — owner only</option>
@@ -159,7 +159,7 @@
     <button class="btn btn-sm" type="submit">Save</button>
   </form>
   <% if (dealer.employee_logins_enabled) { %>
-    <form class="form" method="post" action="/dashboard/employees">
+    <form class="form" method="post" action="/dashboard/employees"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <div class="row">
         <label>Name<input name="name" placeholder="e.g. Sam Carter" required></label>
         <label>Email<input name="email" type="email" placeholder="sam@yourdealership.com" required></label>
@@ -183,7 +183,7 @@
             <td><%= u.name %></td>
             <td><%= u.email %></td>
             <td>
-              <form method="post" action="/dashboard/employees/<%= u.id %>/access" style="display:inline">
+              <form method="post" action="/dashboard/employees/<%= u.id %>/access" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <select name="access_level" onchange="this.form.submit()" title="Change what <%= u.name %> can do">
                   <option value="both"<%= (u.access_level || 'both') === 'both' ? ' selected' : '' %>>Both</option>
                   <option value="sell"<%= u.access_level === 'sell' ? ' selected' : '' %>>Sell only</option>
@@ -193,7 +193,7 @@
             </td>
             <td><%= u.active ? 'Active' : 'Off' %><% if (u.must_change_password) { %> · temp password<% } %></td>
             <td>
-              <form method="post" action="/dashboard/employees/<%= u.id %>/toggle" style="display:inline">
+              <form method="post" action="/dashboard/employees/<%= u.id %>/toggle" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <button class="btn btn-xs btn-ghost" type="submit"><%= u.active ? 'Switch off' : 'Switch on' %></button>
               </form>
             </td>
@@ -210,7 +210,7 @@
 <section class="panel" id="trade-partners">
   <h2>Trade Partners <a class="btn btn-sm btn-ghost" href="/listings?search_type=partners">View their inventory</a></h2>
   <p class="muted small">Follow the dealers you trade with regularly. Add them by their member ID, then filter the board to just their inventory.</p>
-  <form class="form" method="post" action="/dashboard/trade-partners">
+  <form class="form" method="post" action="/dashboard/trade-partners"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <div class="row">
       <label>Dealer ID
         <input name="member_number" inputmode="numeric" placeholder="e.g. 1001">
@@ -230,7 +230,7 @@
           <td><%= [p.city, p.state].filter(Boolean).join(', ') || '—' %></td>
           <td>
             <a class="btn btn-xs btn-ghost" href="/listings?search_type=id&amp;member_number=<%= p.member_number %>">View inventory</a>
-            <form method="post" action="/dashboard/trade-partners/<%= p.id %>/remove" style="display:inline">
+            <form method="post" action="/dashboard/trade-partners/<%= p.id %>/remove" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
               <button class="btn btn-xs btn-ghost" type="submit">Remove</button>
             </form>
           </td>

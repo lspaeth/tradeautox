@@ -5,11 +5,13 @@ const fs = require('fs');
 const path = require('path');
 const db = require('../db');
 const upload = require('../lib/upload');
-const { requireAdmin } = require('../lib/auth');
+const { requireAdmin, establishSession } = require('../lib/auth');
 const { createListingFromRequest } = require('../lib/listings');
 const { getStripe, stripeConfigured } = require('../lib/stripe');
-const { lockoutMessage } = require('../lib/lockout');
+const { lockoutMessage, serializeLoginAttempt } = require('../lib/lockout');
 const activity = require('../lib/activity');
+const { csrfAfterUpload, validateDocument, cleanupUploads } = require('../lib/security');
+const { compressVehiclePhotos } = require('../lib/images');
 
 const router = express.Router();
 
@@ -18,7 +20,7 @@ router.get('/login', (req, res) => {
   res.render('admin-login', { error: null });
 });
 
-router.post('/login', async (req, res) => {
+router.post('/login', async (req, res, next) => {
   const { email, password } = req.body;
   const adminEmail = process.env.ADMIN_EMAIL;
   const adminPassword = process.env.ADMIN_PASSWORD;
@@ -26,37 +28,42 @@ router.post('/login', async (req, res) => {
     return res.status(500).render('admin-login', { error: 'Admin credentials are not configured on the server.' });
   }
   const cleanEmail = String(email || '').toLowerCase().trim();
-  // Lockout first: the same 5-tries / 15-minute rule as dealer logins.
-  const lockedUntil = db.isLoginLocked(cleanEmail, 'admin');
-  if (lockedUntil) {
-    return res.status(429).render('admin-login', { error: lockoutMessage(lockedUntil) });
+  // One attempt at a time per account: the lockout check, the password
+  // check, and recording the outcome must not interleave with a concurrent
+  // guess for the same email (see lib/lockout).
+  try {
+    await serializeLoginAttempt(cleanEmail, 'admin', async () => {
+      // Lockout first: the same 5-tries / 15-minute rule as dealer logins.
+      const lockedUntil = db.isLoginLocked(cleanEmail, 'admin');
+      if (lockedUntil) {
+        return res.status(429).render('admin-login', { error: lockoutMessage(lockedUntil) });
+      }
+      // Owner login (env credentials) — behavior unchanged.
+      if (email === adminEmail && password === adminPassword) {
+        db.clearLoginAttempts(cleanEmail, 'admin');
+        activity.log('admin_login', { adminEmail: cleanEmail });
+        await establishSession(req, { admin: true, admin_email: adminEmail });
+        return res.redirect('/admin');
+      }
+      // Extra admin logins (invited, each with their own credentials).
+      const extra = email ? db.getAdminByEmail(cleanEmail) : null;
+      if (extra && await bcrypt.compare(password || '', extra.password_hash)) {
+        db.clearLoginAttempts(cleanEmail, 'admin');
+        activity.log('admin_login', { adminEmail: extra.email });
+        await establishSession(req, { admin: true, admin_email: extra.email });
+        return res.redirect('/admin');
+      }
+      // Wrong password for a real admin account — counts toward the lockout.
+      if (cleanEmail === String(adminEmail).toLowerCase() || extra) {
+        const r = db.recordLoginFailure(cleanEmail, 'admin');
+        activity.log('admin_login_failed', { adminEmail: cleanEmail });
+        if (r.newlyLocked) activity.log('admin_login_locked', { adminEmail: cleanEmail });
+      }
+      res.status(401).render('admin-login', { error: 'Invalid admin credentials.' });
+    });
+  } catch (err) {
+    next(err);
   }
-  // Owner login (env credentials) — behavior unchanged.
-  if (email === adminEmail && password === adminPassword) {
-    db.clearLoginAttempts(cleanEmail, 'admin');
-    activity.log('admin_login', { adminEmail: cleanEmail });
-    req.session.admin = true;
-    req.session.admin_email = adminEmail;
-    req.session.lastActivity = Date.now();
-    return res.redirect('/admin');
-  }
-  // Extra admin logins (invited, each with their own credentials).
-  const extra = email ? db.getAdminByEmail(cleanEmail) : null;
-  if (extra && await bcrypt.compare(password || '', extra.password_hash)) {
-    db.clearLoginAttempts(cleanEmail, 'admin');
-    activity.log('admin_login', { adminEmail: extra.email });
-    req.session.admin = true;
-    req.session.admin_email = extra.email;
-    req.session.lastActivity = Date.now();
-    return res.redirect('/admin');
-  }
-  // Wrong password for a real admin account — counts toward the lockout.
-  if (cleanEmail === String(adminEmail).toLowerCase() || extra) {
-    const r = db.recordLoginFailure(cleanEmail, 'admin');
-    activity.log('admin_login_failed', { adminEmail: cleanEmail });
-    if (r.newlyLocked) activity.log('admin_login_locked', { adminEmail: cleanEmail });
-  }
-  res.status(401).render('admin-login', { error: 'Invalid admin credentials.' });
 });
 
 router.get('/logout', (req, res) => {
@@ -64,8 +71,7 @@ router.get('/logout', (req, res) => {
   req.session.admin_email = null;
   delete req.session.dealerId;
   delete req.session.impersonatingDealerId;
-  delete req.session.impersonatingFrom;
-  res.redirect('/admin/login');
+  return req.session.destroy(() => res.redirect('/admin/login'));
 });
 
 // ---- view-as-dealer impersonation ----
@@ -80,6 +86,7 @@ router.post('/dealers/:id/impersonate', requireAdmin, (req, res) => {
   const adminEmail = req.session.admin_email || 'owner';
   req.session.impersonatingFrom = adminEmail;
   req.session.impersonatingDealerId = dealer.id;
+  delete req.session.dealerUserId;
   req.session.dealerId = dealer.id;
   console.log(`[admin] ${adminEmail} started viewing as dealer ${dealer.id} (${dealer.dealership_name})`);
   res.redirect('/dashboard');
@@ -109,7 +116,7 @@ router.get('/setup/:token', (req, res) => {
   res.render('admin-setup', { invalid: false, error: null, email: '' });
 });
 
-router.post('/setup/:token', async (req, res) => {
+router.post('/setup/:token', async (req, res, next) => {
   const invite = db.getAdminInvite(req.params.token);
   if (!invite || invite.used_at || new Date(invite.expires_at) <= new Date()) {
     return res.status(410).render('admin-setup', { invalid: true, error: null, email: '' });
@@ -133,8 +140,11 @@ router.post('/setup/:token', async (req, res) => {
   }
   db.createAdmin(email, await bcrypt.hash(password, 12));
   db.markAdminInviteUsed(req.params.token);
-  req.session.admin = true;
-  req.session.admin_email = email;
+  try {
+    await establishSession(req, { admin: true, admin_email: email });
+  } catch (err) {
+    return next(err);
+  }
   res.redirect('/admin');
 });
 
@@ -357,7 +367,10 @@ router.get('/listings/new', requireAdmin, (req, res) => {
 });
 
 router.post('/listings', requireAdmin, upload.listingUpload, async (req, res) => {
+  if (!csrfAfterUpload(req, res)) return;
+  if (req.files && req.files.verification_report && !validateDocument(req.files.verification_report[0], { pdf: true })) { cleanupUploads(req); return res.status(400).render('listing-new', { error: 'The verification report must be a PDF or image.', formAction: '/admin/listings', heading: 'Post a demo vehicle', isAdmin: true }); }
   try {
+    await compressVehiclePhotos(req.files);
     const demo = await db.ensureDemoDealer();
     // No photo minimum here — the demo vehicle posts exactly as before.
     const { id: listingId } = createListingFromRequest(demo.id, req.body, req.files);

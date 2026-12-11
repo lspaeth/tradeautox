@@ -2,7 +2,7 @@
 
 <h1>Admin login</h1>
 <% if (error) { %><p class="alert error"><%= error %></p><% } %>
-<form class="form" method="post" action="/admin/login">
+<form class="form" method="post" action="/admin/login"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <label>Email<input type="email" name="email" required></label>
   <label>Password
     <span class="pw-wrap">

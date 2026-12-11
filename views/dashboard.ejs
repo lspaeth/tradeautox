@@ -136,11 +136,11 @@
                 <% if (typeof canBuy !== 'undefined' && !canBuy) { %>
                   <a class="btn btn-ghost" href="/auctions/<%= a.id %>">Open Auction</a>
                 <% } else if (a.high_bid != null) { %>
-                  <form class="dash-bid-form" style="flex:1" method="POST" action="/auctions/<%= a.id %>/bid">
+                  <form class="dash-bid-form" style="flex:1" method="POST" action="/auctions/<%= a.id %>/bid"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                     <input type="hidden" name="amount" value="<%= a.high_bid + 250 %>">
                     <button class="btn btn-green" type="submit" style="width:100%">Bid +$250</button>
                   </form>
-                  <form class="dash-bid-form" style="flex:1" method="POST" action="/auctions/<%= a.id %>/bid">
+                  <form class="dash-bid-form" style="flex:1" method="POST" action="/auctions/<%= a.id %>/bid"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                     <input type="hidden" name="amount" value="<%= a.high_bid + 100 %>">
                     <button class="btn btn-ghost" type="submit" style="width:100%">+$100</button>
                   </form>
@@ -247,7 +247,7 @@
                     <a class="btn btn-xs" href="/listings/<%= l.id %>/add-photos">Add photos</a>
                     <a class="btn btn-xs btn-ghost" href="/listings/<%= l.id %>/edit">Edit</a>
                   <% } else { %>
-                    <form method="post" action="/listings/<%= l.id %>/status" style="display:inline">
+                    <form method="post" action="/listings/<%= l.id %>/status" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                       <input type="hidden" name="status" value="sold">
                       <button class="btn btn-xs" type="submit">Mark sold</button>
                     </form>
@@ -327,27 +327,27 @@
                 <% if (l.status === 'draft') { %>
                   <a class="btn btn-xs" href="/listings/<%= l.id %>/add-photos">Add photos</a>
                   <a class="btn btn-xs btn-ghost" href="/listings/<%= l.id %>/edit">Edit</a>
-                  <form method="post" action="/listings/<%= l.id %>/status" style="display:inline">
+                  <form method="post" action="/listings/<%= l.id %>/status" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                     <input type="hidden" name="status" value="removed">
                     <button class="btn btn-xs btn-ghost" type="submit">Remove</button>
                   </form>
                 <% } else if (l.status === 'active') { %>
                   <% if (l.staleNudged) { %>
-                  <form method="post" action="/listings/<%= l.id %>/confirm-available" style="display:inline">
+                  <form method="post" action="/listings/<%= l.id %>/confirm-available" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                     <button class="btn btn-xs" type="submit">Still available</button>
                   </form>
                   <% } %>
                   <a class="btn btn-xs btn-ghost" href="/listings/<%= l.id %>/edit">Edit</a>
-                  <form method="post" action="/listings/<%= l.id %>/status" style="display:inline">
+                  <form method="post" action="/listings/<%= l.id %>/status" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                     <input type="hidden" name="status" value="sold">
                     <button class="btn btn-xs" type="submit">Mark sold</button>
                   </form>
-                  <form method="post" action="/listings/<%= l.id %>/status" style="display:inline">
+                  <form method="post" action="/listings/<%= l.id %>/status" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                     <input type="hidden" name="status" value="removed">
                     <button class="btn btn-xs btn-ghost" type="submit">Remove</button>
                   </form>
                 <% } else if (l.status === 'expired') { %>
-                  <form method="post" action="/listings/<%= l.id %>/relist" style="display:inline">
+                  <form method="post" action="/listings/<%= l.id %>/relist" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                     <button class="btn btn-xs" type="submit">Relist</button>
                   </form>
                   <span class="muted small">Hidden from the board</span>
@@ -469,7 +469,7 @@
     if (!zone) return;
     var t = document.createElement('div');
     t.className = 'toast';
-    t.innerHTML = '<span class="dot"' + (ok === false ? ' style="background:var(--red)"' : '') + '></span>' + msg;
+    var dot = document.createElement('span'); dot.className = 'dot'; if (ok === false) dot.style.background = 'var(--red)'; t.appendChild(dot); t.appendChild(document.createTextNode(msg));
     zone.appendChild(t);
     setTimeout(function () { t.remove(); }, 4200);
   }

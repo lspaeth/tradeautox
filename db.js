@@ -648,7 +648,7 @@ const addListingPhoto = (listingId, p, category = null) =>
 
 const getListing = (id) =>
   db.prepare(`
-    SELECT l.*, d.dealership_name, d.contact_name, d.phone, d.email AS dealer_email
+    SELECT l.*, d.dealership_name, d.contact_name, d.phone, d.email AS dealer_email, d.status AS seller_status, d.membership_status AS seller_membership_status
     FROM listings l JOIN dealers d ON d.id = l.dealer_id
     WHERE l.id = ?
   `).get(id);
@@ -1040,7 +1040,7 @@ function withEffectiveStatus(a) {
 
 const getAuction = (id) => {
   const a = db.prepare(`
-    SELECT a.*, d.dealership_name, d.contact_name, d.phone, d.email AS dealer_email, d.zip AS seller_zip
+    SELECT a.*, d.dealership_name, d.contact_name, d.phone, d.email AS dealer_email, d.zip AS seller_zip, d.status AS seller_status, d.membership_status AS seller_membership_status
     FROM auctions a JOIN dealers d ON d.id = a.dealer_id
     WHERE a.id = ?
   `).get(id);
@@ -1053,6 +1053,7 @@ const listAuctions = () =>
       (SELECT MAX(amount) FROM auction_bids WHERE auction_id = a.id) AS high_bid,
       (SELECT COUNT(*) FROM auction_bids WHERE auction_id = a.id) AS bid_count
     FROM auctions a JOIN dealers d ON d.id = a.dealer_id
+    WHERE d.status = 'approved' AND d.membership_status IN ('active','past_due')
     ORDER BY a.created_at DESC
   `).all().map(withEffectiveStatus);
 
@@ -1167,7 +1168,20 @@ async function ensureDemoDealer() {
   return getDealerById(getDealerByEmail(DEMO_DEALER_EMAIL).id);
 }
 
+// Protected upload lookup: license photos are admin-only; verification
+// reports follow listing access. Returns null for ordinary vehicle photos.
+const getProtectedUpload = (uploadPath) => {
+  const lic = db.prepare(`SELECT id FROM dealers WHERE license_photo_path = ?`).get(uploadPath);
+  if (lic) return { kind: 'license', dealerId: lic.id };
+  const rep = db.prepare(`SELECT l.id, l.dealer_id, l.status, d.status AS dealer_status, d.membership_status
+    FROM listings l JOIN dealers d ON d.id = l.dealer_id WHERE l.verification_report = ?`).get(uploadPath);
+  if (rep) return { kind: 'report', ...rep };
+  return null;
+};
+try { db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_purchase_intents_listing ON purchase_intents(listing_id)`); } catch (e) { console.error('[db] purchase intent unique index skipped:', e.message); }
+
 module.exports = {
+  getProtectedUpload,
   createDealer, getDealerByEmail, getDealerById, getDealerByStripeCustomer,
   setDealerStatus, setStripeCustomer, setMembership, setDealerPassword, setMustChangePassword,
   setDealerZip, setDealerAddress, listDealersByStatus, listAllDealers, getDealerFilePaths, deleteDealer,

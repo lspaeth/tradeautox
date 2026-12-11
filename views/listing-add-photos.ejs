@@ -26,7 +26,7 @@
 <% if (notice) { %><p class="alert ok"><%= notice %></p><% } %>
 
 <div class="form-panel">
-<form class="form" method="post" action="/listings/<%= listing.id %>/photos" enctype="multipart/form-data">
+<form class="form" method="post" action="/listings/<%= listing.id %>/photos" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <label>Exterior photos <span class="muted small">(up to 10 — outside shots: front, sides, rear)</span>
     <input type="file" id="photos-exterior" name="photos_exterior" accept="image/*" multiple>
   </label>

@@ -9,7 +9,7 @@
 <% if (canManage && (typeof staleNudged !== 'undefined' && staleNudged)) { %>
 <div class="alert warn">
   <strong>This listing is over 30 days old.</strong> We emailed you to check whether it's still available. If it is, confirm below — otherwise mark it sold or remove it. If we don't hear from you, it will be hidden from the board.
-  <form method="post" action="/listings/<%= listing.id %>/confirm-available" style="margin-top:8px">
+  <form method="post" action="/listings/<%= listing.id %>/confirm-available" style="margin-top:8px"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <button class="btn btn-sm" type="submit">Yes, still available</button>
   </form>
 </div>
@@ -63,7 +63,7 @@
     <p><strong>Pull the car and mark it sold</strong> once the deal closes.</p>
     <% if (typeof canSell === 'undefined' || canSell) { %>
     <div class="cta-row">
-      <form method="post" action="/listings/<%= listing.id %>/cancel-intent" style="display:inline">
+      <form method="post" action="/listings/<%= listing.id %>/cancel-intent" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <button class="btn btn-sm btn-ghost" type="submit" onclick="return confirm('Put this listing back online? The buyer will be notified the pending sale was cancelled.')">Put back online</button>
       </form>
     </div>
@@ -98,11 +98,11 @@
   <section class="panel">
     <h2>Manage this listing</h2>
     <div class="cta-row">
-      <form method="post" action="<%= isAdmin ? '/admin/listings/' + listing.id + '/status' : '/listings/' + listing.id + '/status' %>" style="display:inline">
+      <form method="post" action="<%= isAdmin ? '/admin/listings/' + listing.id + '/status' : '/listings/' + listing.id + '/status' %>" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="status" value="sold">
         <button class="btn btn-sm" type="submit">Mark sold</button>
       </form>
-      <form method="post" action="<%= isAdmin ? '/admin/listings/' + listing.id + '/status' : '/listings/' + listing.id + '/status' %>" style="display:inline">
+      <form method="post" action="<%= isAdmin ? '/admin/listings/' + listing.id + '/status' : '/listings/' + listing.id + '/status' %>" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="status" value="removed">
         <button class="btn btn-sm btn-ghost" type="submit" onclick="return confirm('Remove this listing from the board?')">Delete listing</button>
       </form>

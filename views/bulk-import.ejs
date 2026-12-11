@@ -50,7 +50,7 @@
 </section>
 <% } %>
 
-<form class="form" method="post" action="/listings/bulk" enctype="multipart/form-data">
+<form class="form" method="post" action="/listings/bulk" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <label>Vehicle list (CSV) *
     <input type="file" name="csv_file" accept=".csv,text/csv" required>
   </label>

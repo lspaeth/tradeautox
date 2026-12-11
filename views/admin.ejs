@@ -90,10 +90,10 @@
           <% } else { %><span class="muted">Not scanned</span><% } %></td>
           <td class="small"><%= d.created_at %></td>
           <td>
-            <form method="post" action="/admin/dealers/<%= d.id %>/approve" style="display:inline">
+            <form method="post" action="/admin/dealers/<%= d.id %>/approve" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
               <button class="btn btn-xs" type="submit">Approve</button>
             </form>
-            <form method="post" action="/admin/dealers/<%= d.id %>/reject" style="display:inline">
+            <form method="post" action="/admin/dealers/<%= d.id %>/reject" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
               <button class="btn btn-xs btn-ghost" type="submit" onclick="return confirm('Reject this application?')">Reject</button>
             </form>
           </td>
@@ -116,7 +116,7 @@
           <td><%= r.contact_name %></td>
           <td class="small"><%= r.created_at %></td>
           <td>
-            <form method="post" action="/admin/resets/<%= r.id %>/issue" style="display:inline">
+            <form method="post" action="/admin/resets/<%= r.id %>/issue" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
               <button class="btn btn-xs" type="submit">Issue temp password</button>
             </form>
           </td>
@@ -146,8 +146,8 @@
           <% if (a.email === adminEmail) { %>
             <span class="muted small">This is you</span>
           <% } else { %>
-            <form method="post" action="/admin/admins/<%= a.id %>/remove" style="display:inline">
-              <button class="btn btn-xs btn-ghost" type="submit" onclick="return confirm('Remove admin access for <%= a.email %>? They will be locked out immediately.')">Remove</button>
+            <form method="post" action="/admin/admins/<%= a.id %>/remove" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="btn btn-xs btn-ghost" type="submit" data-confirm="Remove admin access for <%= a.email %>? They will be locked out immediately." onclick="return confirm(this.dataset.confirm)">Remove</button>
             </form>
           <% } %>
         </td>
@@ -167,8 +167,8 @@
           <td class="small"><%= i.created_at %></td>
           <td class="small"><%= i.expires_at %></td>
           <td style="white-space:nowrap">
-            <button class="btn btn-xs" type="button" onclick="navigator.clipboard.writeText('<%= i.link %>').then(() => { this.textContent = 'Copied ✓'; })">Copy</button>
-            <form method="post" action="/admin/invites/<%= i.token %>/revoke" style="display:inline">
+            <button class="btn btn-xs" type="button" data-link="<%= i.link %>" onclick="navigator.clipboard.writeText(this.dataset.link).then(() => { this.textContent = 'Copied ✓'; })">Copy</button>
+            <form method="post" action="/admin/invites/<%= i.token %>/revoke" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
               <button class="btn btn-xs btn-ghost" type="submit" onclick="return confirm('Revoke this invite link?')">Revoke</button>
             </form>
           </td>
@@ -176,7 +176,7 @@
       <% }) %>
     </table></div>
   <% } %>
-  <form method="post" action="/admin/invites" style="margin-top:0.75em">
+  <form method="post" action="/admin/invites" style="margin-top:0.75em"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <button class="btn btn-sm" type="submit">Create invite link</button>
     <span class="muted small"> — one-time use, expires in 7 days. Send the link to the person yourself.</span>
   </form>
@@ -194,21 +194,21 @@
         <td><span class="pill pill-<%= d.membership_status %>"><%= d.membership_status %></span></td>
         <td class="muted small"><%= d.stripe_customer_id || '—' %></td>
         <td>
-          <form method="post" action="/admin/dealers/<%= d.id %>/impersonate" style="display:inline">
+          <form method="post" action="/admin/dealers/<%= d.id %>/impersonate" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <button class="btn btn-xs" type="submit" title="See the site exactly as this dealer sees it">View as</button>
           </form>
           <% if (!demoEmails.includes(d.email)) { %>
             <% if (d.status === 'approved') { %>
-              <form method="post" action="/admin/dealers/<%= d.id %>/suspend" style="display:inline">
+              <form method="post" action="/admin/dealers/<%= d.id %>/suspend" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <button class="btn btn-xs btn-ghost" type="submit" onclick="return confirm('Suspend this dealer? They will be locked out and their listings hidden until you reactivate them, and their subscription billing will be paused (no charges while suspended).')">Suspend</button>
               </form>
             <% } %>
             <% if (d.status === 'suspended') { %>
-              <form method="post" action="/admin/dealers/<%= d.id %>/reactivate" style="display:inline">
+              <form method="post" action="/admin/dealers/<%= d.id %>/reactivate" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <button class="btn btn-xs" type="submit">Reactivate</button>
               </form>
             <% } %>
-            <form method="post" action="/admin/dealers/<%= d.id %>/remove" style="display:inline">
+            <form method="post" action="/admin/dealers/<%= d.id %>/remove" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
               <button class="btn btn-xs btn-ghost" type="submit" onclick="return confirm('Remove this dealer permanently? Their listings, auctions, bids and photos will be deleted, and any live subscription will be canceled. This cannot be undone.')">Remove</button>
             </form>
           <% } %>

@@ -5,7 +5,7 @@
 
 <% if (error) { %><p class="alert error"><%= error %></p><% } %>
 
-<form class="form" method="post" action="/signup" enctype="multipart/form-data">
+<form class="form" method="post" action="/signup" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <label>Dealership name *
     <input name="dealership_name" required>
   </label>

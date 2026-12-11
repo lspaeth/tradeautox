@@ -26,7 +26,7 @@
   <strong>Confirming is a binding purchase.</strong> The seller gets your contact details and a printable deal sheet, and this vehicle comes off the board as sale pending. No money moves through TradeAutoX — you pay the seller directly by <%= methodLabel.toLowerCase() %>.
 </div>
 
-<form method="post" action="/listings/<%= listing.id %>/buy">
+<form method="post" action="/listings/<%= listing.id %>/buy"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <input type="hidden" name="method" value="<%= method %>">
   <div class="cta-row">
     <button class="btn" type="submit">Confirm purchase — <%= fmtMoney(listing.price) %></button>

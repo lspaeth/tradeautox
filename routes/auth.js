@@ -4,12 +4,13 @@ const crypto = require('crypto');
 const fs = require('fs');
 const db = require('../db');
 const upload = require('../lib/upload');
-const { requireLogin } = require('../lib/auth');
+const { requireLogin, establishSession } = require('../lib/auth');
 const { idleNotice } = require('../lib/idle');
 const { TERMS_VERSION, TERMS_WHAT_CHANGED } = require('../lib/terms');
-const { lockoutMessage } = require('../lib/lockout');
+const { lockoutMessage, serializeLoginAttempt } = require('../lib/lockout');
 const activity = require('../lib/activity');
 const { parseAamva, evaluateScan } = require('../lib/aamva');
+const { csrfAfterUpload, validateDocument, rateLimit } = require('../lib/security');
 
 const router = express.Router();
 
@@ -21,7 +22,9 @@ router.get('/signup', (req, res) => {
   res.render('signup', { error: null, form_ts: Date.now(), ref });
 });
 
-router.post('/signup', upload.single('license_photo'), async (req, res) => {
+router.post('/signup', rateLimit({ max: 20 }), upload.single('license_photo'), async (req, res) => {
+  if (!csrfAfterUpload(req, res)) return;
+  if (req.file && !validateDocument(req.file)) return res.status(400).render('signup', { error: 'The license photo must be a JPG, PNG, WebP, or HEIC image.', form_ts: Date.now() });
   try {
     // ---- invisible anti-spam: honeypot + time trap ----
     // Dumb bots fill every field and/or submit instantly. Never tip them
@@ -186,7 +189,7 @@ router.post('/signup', upload.single('license_photo'), async (req, res) => {
 // ---- email verification ----
 // The link from the signup email. Verifies the address, then signs the
 // dealer straight in — their application is in the approval queue.
-router.get('/verify-email', (req, res) => {
+router.get('/verify-email', async (req, res, next) => {
   const token = String(req.query.token || '');
   const dealer = token ? db.getDealerByVerifyToken(token) : null;
   if (!dealer || !dealer.email_verify_expires || new Date(dealer.email_verify_expires).getTime() <= Date.now()) {
@@ -195,11 +198,14 @@ router.get('/verify-email', (req, res) => {
       notice: null,
     });
   }
+  if (!['pending','approved'].includes(dealer.status)) return res.status(403).render('resend-verification', { error: 'This account is not active. Contact support.', notice: null });
   db.setDealerEmailVerified(dealer.id);
   activity.log('email_verified', { dealerId: dealer.id, email: dealer.email });
-  req.session.dealerId = dealer.id;
-  req.session.dealerRole = 'owner';
-  req.session.lastActivity = Date.now();
+  try {
+    await establishSession(req, { dealerId: dealer.id, dealerRole: 'owner' });
+  } catch (err) {
+    return next(err);
+  }
   res.redirect('/dashboard?notice=' + encodeURIComponent('Email verified — your application is in the approval queue. We\u2019ll email you when it\u2019s approved.'));
 });
 
@@ -209,7 +215,7 @@ router.get('/resend-verification', (req, res) => {
   res.render('resend-verification', { error: null, notice: null });
 });
 
-router.post('/resend-verification', (req, res) => {
+router.post('/resend-verification', rateLimit({ max: 10 }), (req, res) => {
   const email = (req.body.email || '').trim().toLowerCase();
   const dealer = email ? db.getDealerByEmail(email) : null;
   if (dealer && !dealer.email_verified) {
@@ -232,87 +238,91 @@ router.get('/login', (req, res) => {
   res.render('login', { error: null, notice: req.query.notice || null });
 });
 
-router.post('/login', async (req, res) => {
+router.post('/login', async (req, res, next) => {
   const { email, password } = req.body;
   const cleanEmail = (email || '').trim().toLowerCase();
-  // Lockout first: a locked account never burns CPU on password guesses.
-  // The message never reveals whether the email has an account.
-  const lockedUntil = db.isLoginLocked(cleanEmail, 'dealer');
-  if (lockedUntil) {
-    return res.status(429).render('login', { error: lockoutMessage(lockedUntil), notice: null });
-  }
-  const fail = () => res.status(401).render('login', { error: 'Invalid email or password.', notice: null });
-  // Owner login first — the dealers table is unchanged by employee logins.
-  const dealer = db.getDealerByEmail(cleanEmail);
-  if (dealer && (await bcrypt.compare(password || '', dealer.password_hash))) {
-    if (dealer.status === 'rejected') {
-      return res.status(403).render('login', { error: 'This account was not approved. Contact support.', notice: null });
-    }
-    if (dealer.status === 'suspended') {
-      return res.status(403).render('login', { error: 'This account has been suspended. Contact support.', notice: null });
-    }
-    if (!dealer.email_verified) {
-      return res.status(403).render('login', { error: 'Please verify your email first — we sent a link to ' + dealer.email + '. Didn\u2019t get it? Request a new one below.', notice: null });
-    }
-    db.clearLoginAttempts(cleanEmail, 'dealer');
-    activity.log('dealer_login', { dealerId: dealer.id, email: dealer.email });
-    req.session.dealerId = dealer.id;
-    req.session.dealerRole = 'owner';
-    req.session.lastActivity = Date.now();
-    if (dealer.must_change_password) {
-      return res.redirect('/change-password?notice=' + encodeURIComponent('You are using a temporary password. Please set a new one.'));
-    }
-    if (dealer.terms_version !== TERMS_VERSION) {
-      return res.redirect('/terms/accept');
-    }
-    return res.redirect('/dashboard');
-  }
-  if (dealer) {
-    // Real dealer, wrong password — counts toward the lockout.
-    const r = db.recordLoginFailure(cleanEmail, 'dealer');
-    activity.log('dealer_login_failed', { dealerId: dealer.id, email: cleanEmail });
-    if (r.newlyLocked) activity.log('dealer_login_locked', { dealerId: dealer.id, email: cleanEmail });
-    return fail();
-  }
-  // Employee login: same dealership, own email + password. Only when the
-  // owner switched employee logins on, and only while the employee is active.
-  const user = db.getDealerUserByEmail(cleanEmail);
-  if (user && user.active && (await bcrypt.compare(password || '', user.password_hash))) {
-    const org = db.getDealerById(user.dealer_id);
-    if (org && org.employee_logins_enabled) {
-      if (org.status === 'rejected') {
-        return res.status(403).render('login', { error: 'This account was not approved. Contact support.', notice: null });
+  // One attempt at a time per account: the lockout check, the password
+  // check, and recording the outcome must not interleave with a concurrent
+  // guess for the same email (see lib/lockout).
+  try {
+    await serializeLoginAttempt(cleanEmail, 'dealer', async () => {
+      // Lockout first: a locked account never burns CPU on password guesses.
+      // The message never reveals whether the email has an account.
+      const lockedUntil = db.isLoginLocked(cleanEmail, 'dealer');
+      if (lockedUntil) {
+        return res.status(429).render('login', { error: lockoutMessage(lockedUntil), notice: null });
       }
-      if (org.status === 'suspended') {
-        return res.status(403).render('login', { error: 'This account has been suspended. Contact support.', notice: null });
+      const fail = () => res.status(401).render('login', { error: 'Invalid email or password.', notice: null });
+      // Owner login first — the dealers table is unchanged by employee logins.
+      const dealer = db.getDealerByEmail(cleanEmail);
+      if (dealer && (await bcrypt.compare(password || '', dealer.password_hash))) {
+        if (dealer.status === 'rejected') {
+          return res.status(403).render('login', { error: 'This account was not approved. Contact support.', notice: null });
+        }
+        if (dealer.status === 'suspended') {
+          return res.status(403).render('login', { error: 'This account has been suspended. Contact support.', notice: null });
+        }
+        if (!dealer.email_verified) {
+          return res.status(403).render('login', { error: 'Please verify your email first — we sent a link to ' + dealer.email + '. Didn\u2019t get it? Request a new one below.', notice: null });
+        }
+        db.clearLoginAttempts(cleanEmail, 'dealer');
+        activity.log('dealer_login', { dealerId: dealer.id, email: dealer.email });
+        await establishSession(req, { dealerId: dealer.id, dealerRole: 'owner' });
+        if (dealer.must_change_password) {
+          return res.redirect('/change-password?notice=' + encodeURIComponent('You are using a temporary password. Please set a new one.'));
+        }
+        if (dealer.terms_version !== TERMS_VERSION) {
+          return res.redirect('/terms/accept');
+        }
+        return res.redirect('/dashboard');
       }
-      if (!org.email_verified) {
-        return res.status(403).render('login', { error: 'Please verify your email first — the dealership\u2019s email needs confirming before anyone can sign in.', notice: null });
+      if (dealer) {
+        // Real dealer, wrong password — counts toward the lockout.
+        const r = db.recordLoginFailure(cleanEmail, 'dealer');
+        activity.log('dealer_login_failed', { dealerId: dealer.id, email: cleanEmail });
+        if (r.newlyLocked) activity.log('dealer_login_locked', { dealerId: dealer.id, email: cleanEmail });
+        return fail();
       }
-      db.clearLoginAttempts(cleanEmail, 'dealer');
-      activity.log('dealer_login', { dealerId: org.id, email: cleanEmail, detail: `Employee ${user.name} signed in` });
-      req.session.dealerId = org.id;
-      req.session.dealerUserId = user.id;
-      req.session.dealerRole = 'user';
-      req.session.lastActivity = Date.now();
-      if (user.must_change_password) {
-        return res.redirect('/change-password?notice=' + encodeURIComponent('You are using a temporary password. Please set a new one.'));
+      // Employee login: same dealership, own email + password. Only when the
+      // owner switched employee logins on, and only while the employee is active.
+      const user = db.getDealerUserByEmail(cleanEmail);
+      if (user && user.active && (await bcrypt.compare(password || '', user.password_hash))) {
+        const org = db.getDealerById(user.dealer_id);
+        if (org && org.employee_logins_enabled) {
+          if (org.status === 'rejected') {
+            return res.status(403).render('login', { error: 'This account was not approved. Contact support.', notice: null });
+          }
+          if (org.status === 'suspended') {
+            return res.status(403).render('login', { error: 'This account has been suspended. Contact support.', notice: null });
+          }
+          if (!org.email_verified) {
+            return res.status(403).render('login', { error: 'Please verify your email first — the dealership\u2019s email needs confirming before anyone can sign in.', notice: null });
+          }
+          db.clearLoginAttempts(cleanEmail, 'dealer');
+          activity.log('dealer_login', { dealerId: org.id, email: cleanEmail, detail: `Employee ${user.name} signed in` });
+          await establishSession(req, { dealerId: org.id, dealerUserId: user.id, dealerRole: 'user' });
+          if (user.must_change_password) {
+            return res.redirect('/change-password?notice=' + encodeURIComponent('You are using a temporary password. Please set a new one.'));
+          }
+          if (org.terms_version !== TERMS_VERSION) {
+            return res.redirect('/terms/accept');
+          }
+          return res.redirect('/dashboard');
+        }
       }
-      if (org.terms_version !== TERMS_VERSION) {
-        return res.redirect('/terms/accept');
+      if (user && user.active) {
+        // Real employee, wrong password — counts toward the lockout.
+        const r = db.recordLoginFailure(cleanEmail, 'dealer');
+        activity.log('dealer_login_failed', { dealerId: user.dealer_id, email: cleanEmail });
+        if (r.newlyLocked) activity.log('dealer_login_locked', { dealerId: user.dealer_id, email: cleanEmail });
       }
-      return res.redirect('/dashboard');
-    }
+      // Unknown email: the same message as a wrong password — never reveal
+      // whether the email has an account.
+      return fail();
+    });
+  } catch (err) {
+    next(err);
   }
-  if (user && user.active) {
-    // Real employee, wrong password — counts toward the lockout.
-    const r = db.recordLoginFailure(cleanEmail, 'dealer');
-    activity.log('dealer_login_failed', { dealerId: user.dealer_id, email: cleanEmail });
-    if (r.newlyLocked) activity.log('dealer_login_locked', { dealerId: user.dealer_id, email: cleanEmail });
-  }
-  // Unknown email: the same message as a wrong password — never reveal
-  // whether the email has an account.
-  return fail();
 });
 
 // ---- updated Terms acceptance ----
@@ -326,6 +336,13 @@ router.get('/terms/accept', requireLogin, (req, res) => {
   res.render('terms-accept', { dealer, whatChanged: TERMS_WHAT_CHANGED, termsVersion: TERMS_VERSION });
 });
 
+// Deliberately NOT owner-only, for now: an employee whose dealership is on
+// old Terms is sent here at login and by requireCurrentTerms on every page
+// load, so refusing their acceptance would strand them in a redirect loop
+// (accept page -> dashboard -> accept page) until the owner happened to log
+// in. Making this owner-only first needs the gate to show employees an
+// "ask the owner" page instead — a product/legal call, not a silent change.
+// (Admin view-as cannot accept: impersonationReadOnly blocks the POST.)
 router.post('/terms/accept', requireLogin, (req, res) => {
   const dealer = db.getDealerById(req.session.dealerId);
   if (!dealer) return res.redirect('/login');
@@ -352,7 +369,7 @@ router.get('/forgot-password', (req, res) => {
   res.render('forgot-password', { error: null, notice: null });
 });
 
-router.post('/forgot-password', (req, res) => {
+router.post('/forgot-password', rateLimit({ max: 10 }), (req, res) => {
   const email = (req.body.email || '').trim().toLowerCase();
   const dealer = email ? db.getDealerByEmail(email) : null;
   // Only approved dealers can request a reset; never reveal whether the email exists.
@@ -378,7 +395,10 @@ router.get('/change-password', requireLogin, (req, res) => {
   res.render('change-password', { error: null, notice: req.query.notice || null, mustChange });
 });
 
-router.post('/change-password', requireLogin, async (req, res) => {
+// Modest per-IP cap so a signed-in session can't grind guesses at the
+// current password (the shared limiter counts every POST, not just
+// failures; 20 per 15 minutes leaves room for a dealership on one IP).
+router.post('/change-password', requireLogin, rateLimit({ max: 20 }), async (req, res) => {
   const { current_password, new_password } = req.body;
   if (!new_password || new_password.length < 8) {
     return res.status(400).render('change-password', { error: 'New password must be at least 8 characters.', notice: null });

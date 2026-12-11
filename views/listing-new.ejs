@@ -27,7 +27,7 @@
 <% if (error) { %><p class="alert error"><%= error %></p><% } %>
 
 <div class="form-panel">
-<form class="form" method="post" action="<%= formAction %>"<% if (!editMode) { %> enctype="multipart/form-data"<% } %>>
+<form class="form" method="post" action="<%= formAction %>"<% if (!editMode) { %> enctype="multipart/form-data"<% } %>><input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <div class="row">
     <label>VIN <span class="muted small">(type it, scan the barcode, or snap a photo — we'll fill in the rest)</span>
       <span class="vin-wrap">

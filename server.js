@@ -7,9 +7,14 @@ const fs = require('fs');
 const db = require('./db'); // initializes schema
 const billing = require('./routes/billing');
 const { idleTimeout, IDLE_TIMEOUT_MS } = require('./lib/idle');
-const { requireCurrentTerms } = require('./lib/auth');
+const { requireCurrentTerms, revalidateSession, requirePasswordChange, impersonationReadOnly, BOARD_ACCESS_STATUSES } = require('./lib/auth');
+const { securityHeaders, ensureCsrf, csrfProtection, sniffFile } = require('./lib/security');
+const crypto = require('crypto');
 
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1); // Railway single proxy hop
+app.use(securityHeaders);
 const PORT = process.env.PORT || 3000;
 
 // Uploads directory (gitignored; on Railway this lives on the persistent volume via DATA_DIR)
@@ -23,7 +28,6 @@ app.post('/webhooks/stripe', express.raw({ type: 'application/json' }), billing.
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
-app.use('/uploads', express.static(uploadsDir));
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -33,15 +37,46 @@ app.set('views', path.join(__dirname, 'views'));
 app.locals.buildCommit = (process.env.RAILWAY_GIT_COMMIT_SHA || '').slice(0, 7) || 'unknown';
 
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'tradeautox-dev-secret-change-me',
+  secret: process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'), // no known fallback; ephemeral if env missing (sessions are in-memory anyway)
   resave: false,
   saveUninitialized: false,
-  cookie: { maxAge: 7 * 24 * 60 * 60 * 1000, httpOnly: true },
+  cookie: { maxAge: 7 * 24 * 60 * 60 * 1000, httpOnly: true, sameSite: 'lax', secure: !!(process.env.NODE_ENV === 'production' || process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID || process.env.RAILWAY_GIT_COMMIT_SHA) },
 }));
 
 // Idle auto-logout: 10 minutes with no activity ends the session (the
 // browser timer in the footer enforces the same limit visibly).
 app.use(idleTimeout);
+app.use(revalidateSession);
+app.use(ensureCsrf);
+app.use(csrfProtection);
+app.use(impersonationReadOnly);
+app.use(requirePasswordChange);
+
+// Uploads: vehicle photos stay public (public listings need them), but
+// license photos are admin-only and verification reports follow listing
+// access. Content is sniffed on the way out too, so a legacy disguised
+// HTML/SVG upload can never execute on this origin.
+app.use('/uploads', (req, res, next) => {
+  const name = path.basename(decodeURIComponent(req.path));
+  const prot = db.getProtectedUpload('/uploads/' + name);
+  if (!prot) return next();
+  const dealer = req.session.dealerId ? db.getDealerById(req.session.dealerId) : null;
+  const isMember = dealer && dealer.status === 'approved' && BOARD_ACCESS_STATUSES.includes(dealer.membership_status);
+  let ok = false;
+  if (prot.kind === 'license') ok = !!req.session.admin;
+  else ok = !!req.session.admin || (dealer && dealer.id === prot.dealer_id) ||
+    (isMember && prot.status === 'active' && prot.dealer_status === 'approved' && BOARD_ACCESS_STATUSES.includes(prot.membership_status));
+  if (!ok) return res.status(404).send('Not found');
+  const filePath = path.join(uploadsDir, name);
+  const kind = sniffFile(filePath);
+  if (!kind) return res.status(404).send('Not found');
+  res.setHeader('Content-Type', kind.type);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Security-Policy', 'sandbox');
+  res.setHeader('Cache-Control', 'private, no-store');
+  if (kind.ext === '.pdf') res.setHeader('Content-Disposition', 'attachment');
+  return res.sendFile(filePath);
+}, express.static(uploadsDir, { setHeaders: (res) => { res.setHeader('X-Content-Type-Options','nosniff'); res.setHeader('Content-Security-Policy','sandbox'); } }));
 
 // Terms re-acceptance: dealers on an old Terms version are sent to accept
 // the current ones on their next page load.
@@ -78,6 +113,12 @@ app.use('/admin', require('./routes/admin'));
 app.use('/billing', billing.billingRouter);
 
 app.use((req, res) => res.status(404).render('404'));
+
+app.use((err, req, res, next) => {
+  console.error(err);
+  if (res.headersSent) return next(err);
+  res.status(500).send('Something went wrong. Please try again.');
+});
 
 app.listen(PORT, () => {
   console.log(`TradeAutoX listening on http://localhost:${PORT}`);

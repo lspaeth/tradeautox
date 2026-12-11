@@ -1,11 +1,13 @@
 const express = require('express');
 const db = require('../db');
 const upload = require('../lib/upload');
-const { requireMember, requireMemberOrAdmin, requireSell, requireBuy, currentDealer } = require('../lib/auth');
+const { requireMember, requireMemberOrAdmin, requireSell, requireBuy, currentDealer, BOARD_ACCESS_STATUSES } = require('../lib/auth');
+const sellerOk = (a) => a && a.seller_status === 'approved' && BOARD_ACCESS_STATUSES.includes(a.seller_membership_status);
 const { distanceMiles, isValidZip } = require('../lib/geo');
 const { sendMail, auctionAlertEmail, auctionWonEmail, auctionSoldEmail } = require('../lib/mail');
 const { SPEC_FIELDS } = require('../lib/listings');
 const { compressVehiclePhotos } = require('../lib/images');
+const { csrfAfterUpload } = require('../lib/security');
 
 const router = express.Router();
 
@@ -61,6 +63,7 @@ router.post('/', requireMember, requireSell, (req, res) => {
       dealerZip: req.dealer.zip || '',
     });
     if (uploadErr) return renderErr(upload.friendlyUploadError(uploadErr));
+    if (!csrfAfterUpload(req, res)) return;
     try {
       await compressVehiclePhotos(req.files);
     } catch (err) {
@@ -138,7 +141,7 @@ router.post('/', requireMember, requireSell, (req, res) => {
 // ---- room ----
 router.get('/:id', requireMemberOrAdmin, (req, res) => {
   const auction = db.getAuction(req.params.id);
-  if (!auction) return res.status(404).render('404');
+  if (!auction || (!sellerOk(auction) && !req.session.admin && req.session.dealerId !== auction.dealer_id)) return res.status(404).render('404');
   const viewer = currentDealer(req);
   const isSeller = !!viewer && viewer.id === auction.dealer_id;
   const bids = db.getAuctionBids(auction.id);
@@ -191,7 +194,7 @@ router.post('/:id/bid', requireMember, requireBuy, (req, res) => {
   if (!auction) return res.status(404).render('404');
   const back = (params) => res.redirect(`/auctions/${auction.id}?${params}`);
   if (auction.dealer_id === req.dealer.id) return back('error=' + encodeURIComponent('You can\'t bid on your own auction.'));
-  if (auction.status !== 'live') return back('error=' + encodeURIComponent('This auction has ended.'));
+  if (auction.status !== 'live' || !sellerOk(auction)) return back('error=' + encodeURIComponent('This auction has ended.'));
   const amount = parseInt(String(req.body.amount || '').replace(/[^0-9]/g, ''), 10);
   if (!amount || amount <= 0) return back('error=' + encodeURIComponent('Enter a bid amount.'));
   const high = db.getHighBid(auction.id);
@@ -220,7 +223,7 @@ router.post('/:id/accept', requireMember, requireSell, async (req, res) => {
   const auction = db.getAuction(req.params.id);
   if (!auction) return res.status(404).render('404');
   if (auction.dealer_id !== req.dealer.id) return res.redirect(`/auctions/${auction.id}`);
-  if (auction.status === 'accepted') return res.redirect(`/auctions/${auction.id}`);
+  if (!['live','ended'].includes(auction.status)) return res.redirect(`/auctions/${auction.id}`);
   const high = db.getHighBid(auction.id);
   if (!high) return res.redirect(`/auctions/${auction.id}?error=` + encodeURIComponent('No bids to accept yet.'));
   db.acceptAuctionBid(auction.id, high.id);

@@ -1,7 +1,7 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const db = require('../db');
-const { requireLogin, requireOwner, isOwnerSession, currentDealerUser, canSell, canBuy, accessLevel, accessLevelLabel, isValidAccessLevel, BOARD_ACCESS_STATUSES } = require('../lib/auth');
+const { requireLogin, requireMember, requireOwner, isOwnerSession, currentDealerUser, canSell, canBuy, accessLevel, accessLevelLabel, isValidAccessLevel, BOARD_ACCESS_STATUSES } = require('../lib/auth');
 const { stripeConfigured } = require('../lib/stripe');
 const { cleanZip, isValidZip, distanceMiles } = require('../lib/geo');
 const { daysOnSite, daysOnSiteLabel, PAYMENT_METHODS } = require('../lib/listings');
@@ -22,6 +22,7 @@ router.get('/', requireLogin, (req, res) => {
   const dealer = db.getDealerById(req.session.dealerId);
   if (!dealer) { req.session.destroy(() => res.redirect('/login')); return; }
   const employeeUser = currentDealerUser(req);
+  const isMember = dealer.status === 'approved' && BOARD_ACCESS_STATUSES.includes(dealer.membership_status);
   const listings = db.getDealerListings(dealer.id)
     .map((l) => {
       const intent = l.status === 'active' ? db.getPurchaseIntent(l.id) : null;
@@ -37,7 +38,7 @@ router.get('/', requireLogin, (req, res) => {
     });
   const notifications = db.listUnreadNotifications(dealer.id);
   const myAuctions = db.getDealerAuctions(dealer.id).slice(0, 5);
-  const liveNearMe = dealer.zip
+  const liveNearMe = isMember && dealer.zip
     ? db.listAuctions().filter((a) => a.status === 'live' && a.dealer_id !== dealer.id)
         .map((a) => ({ ...a, distance: distanceMiles(dealer.zip, a.seller_zip) }))
         .filter((a) => a.distance != null && a.distance <= a.radius)
@@ -66,15 +67,15 @@ router.get('/', requireLogin, (req, res) => {
 
   // ---- Dashboard data (all real, from the live DB) ----
   const now = Date.now();
-  const boardListings = db.searchListings({});
+  const boardListings = isMember ? db.searchListings({}) : [];
   const dayAgo = new Date(now - 86400000).toISOString();
   const boardNew24h = boardListings.filter((l) => l.created_at >= dayAgo).length;
-  const liveAll = db.listAuctions().filter((a) => a.status === 'live');
+  const liveAll = isMember ? db.listAuctions().filter((a) => a.status === 'live') : [];
   const liveCount = liveAll.length;
   const highBidsTotal = liveAll.reduce((s, a) => s + (a.high_bid || 0), 0);
   const wantsMatchedToday = db.countWantMatchesToday(dealer.id);
-  const retailOldAgeCount = db.searchListings({ lane: 'retail_old_age' }).length;
-  const retailOldAge = db.searchListings({ lane: 'retail_old_age' })
+  const retailOldAgeCount = isMember ? db.searchListings({ lane: 'retail_old_age' }).length : 0;
+  const retailOldAge = (isMember ? db.searchListings({ lane: 'retail_old_age' }) : [])
     .slice(0, 4)
     .map((l) => ({ ...l, photo: (db.getListingPhotos(l.id)[0] || {}).path || null, daysOnSite: daysOnSiteLabel(l.created_at) }));
   // Live auctions the dealer can bid on (not their own), soonest-ending first.
@@ -135,7 +136,7 @@ router.get('/', requireLogin, (req, res) => {
     tag: 'HOT', cls: 'hot', url: `/auctions/${a.id}`,
     text: `${vehicleLabel(a)} ends in ${endsInLabel(a.msLeft)} — ${a.bid_count} ${plural(a.bid_count, 'bid', 'bids')}`,
   }));
-  db.searchListings({}).slice(0, 3).forEach((l) => tickerItems.push({
+  boardListings.slice(0, 3).forEach((l) => tickerItems.push({
     tag: 'NEW', cls: '', url: `/listing/${l.id}`,
     text: `${vehicleLabel(l)} just hit the board — ${l.dealership_name}`,
   }));
@@ -152,7 +153,7 @@ router.get('/', requireLogin, (req, res) => {
   // Interest = other dealers' wants matching this unit, right now.
   // Market = board median for the same make/model/year band, only when at
   // least 2 comps exist and the median sits below the asking price.
-  const otherWants = db.listWantsWithDealers().filter((w) => w.dealer_id !== dealer.id);
+  const otherWants = isMember ? db.listWantsWithDealers().filter((w) => w.dealer_id !== dealer.id) : [];
   const myEnriched = listings.map((l) => ({
     ...l,
     photo: (db.getListingPhotos(l.id)[0] || {}).path || null,
@@ -160,7 +161,7 @@ router.get('/', requireLogin, (req, res) => {
     days: daysOnSite(l.created_at),
     daysLabel: daysOnSiteLabel(l.created_at),
     salePending: !!db.getPurchaseIntent(l.id),
-    market: db.getSuggestedPrice(l),
+    market: isMember ? db.getSuggestedPrice(l) : null,
     interest: otherWants.filter((w) => listingMatchesWant(l, w)).length,
   }));
   // Needs Action: drafts (photos incomplete) + live units with a sale pending.
@@ -176,7 +177,7 @@ router.get('/', requireLogin, (req, res) => {
     listings,
     notifications,
     myAuctions,
-    freshest: db.searchListings({})
+    freshest: boardListings
       .filter((l) => l.dealer_id !== dealer.id)
       .slice(0, 5)
       .map((l) => ({ ...l, photo: (db.getListingPhotos(l.id)[0] || {}).path || null, daysLabel: daysOnSiteLabel(l.created_at) })),
@@ -312,7 +313,7 @@ router.post('/employees/:id/toggle', requireOwner, (req, res) => {
 });
 
 // Trade partners (one-sided follow, v1): add a dealer by member ID.
-router.post('/trade-partners', requireLogin, (req, res) => {
+router.post('/trade-partners', requireMember, (req, res) => {
   const dealer = db.getDealerById(req.session.dealerId);
   if (!dealer) return res.redirect('/login');
   const fail = (msg) => res.redirect(backTo(req) + '?error=' + encodeURIComponent(msg));
@@ -320,10 +321,10 @@ router.post('/trade-partners', requireLogin, (req, res) => {
   const n = parseInt(raw, 10);
   if (!n) return fail('Enter a dealer ID to add.');
   const partner = db.getDealerByMemberNumber(n);
-  if (!partner) return fail(`No dealer found with ID ${raw}.`);
+  if (!partner) return fail('That dealer ID is not available.');
   if (partner.id === dealer.id) return fail("You can't add yourself as a trade partner.");
   if (partner.status !== 'approved' || !BOARD_ACCESS_STATUSES.includes(partner.membership_status)) {
-    return fail(`${partner.dealership_name} (ID ${n}) isn't an approved, active member right now.`);
+    return fail('That dealer ID is not available.');
   }
   if (db.listTradePartners(dealer.id).some((p) => p.id === partner.id)) {
     return fail(`${partner.dealership_name} (ID ${n}) is already one of your trade partners.`);
@@ -333,7 +334,7 @@ router.post('/trade-partners', requireLogin, (req, res) => {
 });
 
 // Remove a trade partner.
-router.post('/trade-partners/:partnerId/remove', requireLogin, (req, res) => {
+router.post('/trade-partners/:partnerId/remove', requireMember, (req, res) => {
   db.removeTradePartner(req.session.dealerId, req.params.partnerId);
   res.redirect(backTo(req) + '?notice=' + encodeURIComponent('Trade partner removed.'));
 });
@@ -343,7 +344,7 @@ router.post('/trade-partners/:partnerId/remove', requireLogin, (req, res) => {
 // per dealer. When a matching vehicle lists, the dealer gets an in-app alert
 // + email and the seller gets a match alert too (without ever learning who
 // wants the car); Wants are private and never shown to anyone else.
-router.post('/wants', requireLogin, (req, res) => {
+router.post('/wants', requireMember, (req, res) => {
   const dealer = db.getDealerById(req.session.dealerId);
   if (!dealer) return res.redirect('/login');
   const fail = (msg) => res.redirect(backTo(req) + '?error=' + encodeURIComponent(msg));
@@ -384,7 +385,7 @@ router.post('/wants', requireLogin, (req, res) => {
 });
 
 // Remove a Want.
-router.post('/wants/:id/remove', requireLogin, (req, res) => {
+router.post('/wants/:id/remove', requireMember, (req, res) => {
   db.deleteWant(req.session.dealerId, req.params.id);
   res.redirect(backTo(req) + '?notice=' + encodeURIComponent('Want removed.'));
 });

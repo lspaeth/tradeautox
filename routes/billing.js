@@ -20,6 +20,7 @@ function billingReady(res) {
 router.post('/checkout', requireOwner, async (req, res) => {
   const dealer = db.getDealerById(req.session.dealerId);
   if (!dealer || dealer.status !== 'approved') return res.redirect('/dashboard');
+  if (['active','past_due'].includes(dealer.membership_status)) return res.redirect('/settings');
   if (!billingReady(res)) return;
   try {
     const stripe = getStripe();
@@ -40,7 +41,7 @@ router.post('/checkout', requireOwner, async (req, res) => {
       line_items: [{ price: process.env.STRIPE_PRICE_ID, quantity: 1 }],
       metadata: { dealer_id: String(dealer.id) },
       subscription_data: {
-        trial_period_days: 30, // first 30 days free — card is collected but not charged until the trial ends
+        ...(dealer.stripe_subscription_id ? {} : { trial_period_days: 30 }), // 30-day trial once, not on re-checkout
         metadata: { dealer_id: String(dealer.id) },
       },
       success_url: `${baseUrl()}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
@@ -61,8 +62,11 @@ router.get('/success', requireOwner, async (req, res) => {
       const s = await getStripe().checkout.sessions.retrieve(req.query.session_id);
       // Trials collect a card but take no payment, so payment_status is 'no_payment_required'.
       const paidLike = s.payment_status === 'paid' || s.payment_status === 'no_payment_required';
-      if (paidLike && String(s.metadata.dealer_id) === String(dealer.id)) {
-        db.setMembership(dealer.id, 'active', s.subscription);
+      if (paidLike && s.mode === 'subscription' && s.status === 'complete' && s.customer === dealer.stripe_customer_id && String(s.metadata.dealer_id) === String(dealer.id) && s.subscription) {
+        const sub = await getStripe().subscriptions.retrieve(s.subscription);
+        if (sub.customer === dealer.stripe_customer_id && ['trialing','active','past_due'].includes(sub.status)) {
+          db.setMembership(dealer.id, sub.status === 'past_due' ? 'past_due' : 'active', sub.id);
+        }
       }
     } catch (err) {
       console.error('success fallback error:', err);
@@ -104,7 +108,7 @@ async function handleWebhook(req, res) {
     event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
   } catch (err) {
     console.error('webhook signature error:', err.message);
-    return res.status(400).send(`Webhook Error: ${err.message}`);
+    return res.status(400).send('Webhook signature verification failed.');
   }
 
   try {
@@ -112,7 +116,8 @@ async function handleWebhook(req, res) {
       case 'checkout.session.completed': {
         const s = event.data.object;
         const dealerId = s.metadata && s.metadata.dealer_id;
-        if (dealerId) {
+        const coDealer = dealerId ? db.getDealerById(Number(dealerId)) : null;
+        if (dealerId && s.mode === 'subscription' && coDealer && s.customer === coDealer.stripe_customer_id) {
           db.setMembership(Number(dealerId), 'active', s.subscription || null);
           console.log(`membership activated for dealer ${dealerId}`);
         }
@@ -147,10 +152,10 @@ async function handleWebhook(req, res) {
           // applies it to the referrer's NEXT invoice, so a $599 credit
           // makes that invoice $0 — one genuinely free month, not a flag.
           const tx = await stripe.customers.createBalanceTransaction(referrer.stripe_customer_id, {
-            amount: -inv.amount_paid,
+            amount: -Math.min(inv.amount_paid, 59900),
             currency: inv.currency || 'usd',
             description: `Referral reward — one free month for referring ${dealer.dealership_name} (ID ${dealer.member_number || dealer.id})`,
-          });
+          }, { idempotencyKey: `tradeautox-referral-${referral.id}` });
           if (db.markReferralEarned(referral.id, tx.id)) {
             console.log(`[referral] free month granted to dealer ${referrer.id} (${tx.id})`);
             db.createNotification(referrer.id, 'referral_earned', dealer.id,
@@ -167,7 +172,7 @@ async function handleWebhook(req, res) {
       case 'customer.subscription.deleted': {
         const sub = event.data.object;
         const dealer = db.getDealerByStripeCustomer(sub.customer);
-        if (dealer) {
+        if (dealer && (!dealer.stripe_subscription_id || dealer.stripe_subscription_id === sub.id)) {
           // past_due is a flag, not a lockout: the dealer keeps full board
           // access while Stripe retries (see BOARD_ACCESS_STATUSES in
           // lib/auth.js). Only when Stripe gives up — unpaid, canceled, or

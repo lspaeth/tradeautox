@@ -22,7 +22,7 @@
 <section class="panel" id="wants">
   <h2>Wants — cars you're hunting</h2>
   <p class="muted small">Save a search and we'll ping you here and by email the moment a matching vehicle lists. Private — only you see your Wants.</p>
-  <form class="form" method="post" action="/dashboard/wants">
+  <form class="form" method="post" action="/dashboard/wants"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <div class="row">
       <label>Make *
         <input name="make" placeholder="e.g. Chevrolet" required>
@@ -81,7 +81,7 @@
         <tr>
           <td><%= w.label %></td>
           <td>
-            <form method="post" action="/dashboard/wants/<%= w.id %>/remove" style="display:inline">
+            <form method="post" action="/dashboard/wants/<%= w.id %>/remove" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
               <button class="btn btn-xs btn-ghost" type="submit">Remove</button>
             </form>
           </td>

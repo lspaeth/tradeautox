@@ -4,19 +4,18 @@ const path = require('path');
 const AdmZip = require('adm-zip');
 const db = require('../db');
 const upload = require('../lib/upload');
-const { requireMember, requireMemberOrAdmin, requireSell, requireBuy, canSell } = require('../lib/auth');
+const { requireMember, requireMemberOrAdmin, requireSell, requireBuy, canSell, BOARD_ACCESS_STATUSES } = require('../lib/auth');
+const sellerOk = (l) => l && l.seller_status === 'approved' && BOARD_ACCESS_STATUSES.includes(l.seller_membership_status);
 const { createListingFromRequest, cleanListingFields, collectPhotos, publishDraftIfReady, photoMinimumMessage, MIN_PHOTOS, daysOnSiteLabel, PAYMENT_METHODS } = require('../lib/listings');
 const { compressVehiclePhotos, compressVehiclePhotoBuffer } = require('../lib/images');
 const { decodeVin, isValidVin, cleanVin } = require('../lib/vin');
 const { rowsToObjects } = require('../lib/csv');
+const { csrfAfterUpload, validateDocument, cleanupUploads, rateLimit } = require('../lib/security');
 
 const router = express.Router();
 
 // VIN decode API — logged-in dealers and admins (used by the listing form)
-router.get('/api/decode-vin', (req, res) => {
-  if (!req.session.dealerId && !req.session.admin) {
-    return res.status(401).json({ error: 'Login required.' });
-  }
+router.get('/api/decode-vin', rateLimit({ max: 120 }), requireMemberOrAdmin, (req, res) => {
   decodeVin(req.query.vin)
     .then((result) => res.json(result))
     .catch(() => res.status(500).json({ error: 'VIN lookup failed — fill in the details manually.' }));
@@ -161,14 +160,23 @@ router.get('/bulk', requireMember, requireSell, (req, res) => {
 function indexZipPhotos(buffer) {
   const byVin = new Map();
   const zip = new AdmZip(buffer);
-  for (const entry of zip.getEntries()) {
+  const entries = zip.getEntries();
+  if (entries.length > 5000) throw new Error('Too many files in ZIP');
+  let totalBytes = 0;
+  for (const entry of entries) {
     if (entry.isDirectory) continue;
+    const declared = (entry.header && entry.header.size) || 0;
+    if (declared > 20 * 1024 * 1024) continue;
+    totalBytes += declared;
+    if (totalBytes > 400 * 1024 * 1024) throw new Error('ZIP too large uncompressed');
     const base = path.basename(entry.name);
     if (!IMAGE_EXTS.has(path.extname(base).toLowerCase())) continue;
     const vin = base.slice(0, 17).toUpperCase();
     if (!isValidVin(vin)) continue;
     if (!byVin.has(vin)) byVin.set(vin, []);
-    byVin.get(vin).push({ name: base, data: entry.getData() });
+    if (byVin.get(vin).length >= 20) continue;
+    const data = entry.getData(); if (data.length > 20 * 1024 * 1024) continue;
+    byVin.get(vin).push({ name: base, data });
   }
   for (const photos of byVin.values()) photos.sort((a, b) => a.name.localeCompare(b.name));
   return byVin;
@@ -190,6 +198,7 @@ router.post('/bulk', requireMember, requireSell, (req, res) => {
   upload.bulkUpload(req, res, async (uploadErr) => {
     const render = (error, report) => res.render('bulk-import', { error, report });
     if (uploadErr) return res.status(400).render('bulk-import', { error: upload.friendlyUploadError(uploadErr), report: null });
+    if (!csrfAfterUpload(req, res)) return;
     try {
       const csvFile = req.files && req.files.csv_file && req.files.csv_file[0];
       if (!csvFile) return render('Please choose the CSV file of vehicles to import.', null);
@@ -306,6 +315,8 @@ router.post('/', requireMember, requireSell, (req, res) => {
       error: msg, formAction: '/listings', heading: 'Sell a vehicle', isAdmin: false,
     });
     if (uploadErr) return renderForm(upload.friendlyUploadError(uploadErr));
+    if (!csrfAfterUpload(req, res)) return;
+    if (req.files && req.files.verification_report && !validateDocument(req.files.verification_report[0], { pdf: true })) { cleanupUploads(req); return renderForm('The verification report must be a PDF or image.'); }
     try {
       await compressVehiclePhotos(req.files);
     } catch (err) {
@@ -347,6 +358,7 @@ router.post('/:id/photos', requireMember, requireSell, (req, res) => {
       error: msg || null, notice: notice || null,
     });
     if (uploadErr) return renderPage(upload.friendlyUploadError(uploadErr));
+    if (!csrfAfterUpload(req, res)) return;
     try {
       await compressVehiclePhotos(req.files);
     } catch (err) {
@@ -354,7 +366,8 @@ router.post('/:id/photos', requireMember, requireSell, (req, res) => {
       return renderPage(err.message || 'One of the photos could not be processed — please re-save it as a JPG and try again.');
     }
     try {
-      const added = collectPhotos(req.files);
+      if (!['draft','active'].includes(listing.status) || db.getPurchaseIntent(listing.id)) { cleanupUploads(req); return renderPage('Photos cannot be changed on this listing right now.'); }
+      const added = collectPhotos(req.files).slice(0, Math.max(0, 20 - counts().total));
       if (!added.length) return renderPage('Choose at least one photo to add.');
       for (const p of added) db.addListingPhoto(listing.id, `/uploads/${p.filename}`, p.category);
       const now = counts();
@@ -416,7 +429,7 @@ router.post('/:id/edit', requireMember, requireSell, (req, res) => {
 // Listing detail — members and admin
 router.get('/:id', requireMemberOrAdmin, (req, res) => {
   const listing = db.getListing(req.params.id);
-  if (!listing || listing.status !== 'active') return res.status(404).render('404');
+  if (!listing || listing.status !== 'active' || (!sellerOk(listing) && !req.session.admin && req.session.dealerId !== listing.dealer_id)) return res.status(404).render('404');
   listing.daysOnSite = daysOnSiteLabel(listing.created_at);
   const photos = db.getListingPhotos(listing.id);
   const canManage = !!req.session.admin || req.session.dealerId === listing.dealer_id;
@@ -439,7 +452,7 @@ router.get('/:id', requireMemberOrAdmin, (req, res) => {
 // so an accidental tap on Buy can't commit a dealer to a purchase.
 router.get('/:id/buy-confirm', requireMember, requireBuy, (req, res) => {
   const listing = db.getListing(req.params.id);
-  if (!listing || listing.status !== 'active') return res.status(404).render('404');
+  if (!listing || listing.status !== 'active' || !sellerOk(listing)) return res.status(404).render('404');
   const method = req.query.method;
   if (!['wire', 'check'].includes(method)) {
     return res.redirect(`/listings/${listing.id}?error=` + encodeURIComponent('Pick a payment method: wire or check upon pickup.'));
@@ -464,7 +477,7 @@ router.get('/:id/buy-confirm', requireMember, requireBuy, (req, res) => {
 // between them, and the seller marks the listing sold.
 router.post('/:id/buy', requireMember, requireBuy, async (req, res) => {
   const listing = db.getListing(req.params.id);
-  if (!listing || listing.status !== 'active') return res.status(404).render('404');
+  if (!listing || listing.status !== 'active' || !sellerOk(listing)) return res.status(404).render('404');
   const method = req.body.method;
   if (!['wire', 'check'].includes(method)) {
     return res.redirect(`/listings/${listing.id}?error=` + encodeURIComponent('Pick a payment method: wire or check upon pickup.'));
@@ -517,6 +530,10 @@ router.post('/:id/cancel-intent', (req, res) => {
 router.post('/:id/status', requireMember, requireSell, (req, res) => {
   const { status } = req.body;
   if (!['sold', 'removed'].includes(status)) return res.redirect('/dashboard');
+  const listing = db.getListing(req.params.id);
+  if (!listing || listing.dealer_id !== req.dealer.id) return res.redirect('/dashboard');
+  if (status === 'sold' && listing.status !== 'active') return res.redirect('/dashboard');
+  if (status === 'removed' && db.getPurchaseIntent(listing.id)) return res.redirect(`/listings/${listing.id}?error=` + encodeURIComponent('Cancel the pending sale before removing this listing.'));
   db.setListingStatus(req.params.id, req.dealer.id, status);
   res.redirect('/dashboard');
 });
