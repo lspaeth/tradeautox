@@ -10,14 +10,14 @@ const { createListingFromRequest } = require('../lib/listings');
 const { getStripe, stripeConfigured } = require('../lib/stripe');
 const { lockoutMessage, serializeLoginAttempt } = require('../lib/lockout');
 const activity = require('../lib/activity');
-const { csrfAfterUpload, validateDocument, cleanupUploads } = require('../lib/security');
+const { csrfAfterUpload, validateDocument, cleanupUploads, staleFormError } = require('../lib/security');
 const { compressVehiclePhotos } = require('../lib/images');
 
 const router = express.Router();
 
 router.get('/login', (req, res) => {
   if (req.session.admin) return res.redirect('/admin');
-  res.render('admin-login', { error: null });
+  res.render('admin-login', { error: staleFormError(req) });
 });
 
 router.post('/login', async (req, res, next) => {
@@ -113,7 +113,7 @@ router.get('/setup/:token', (req, res) => {
   if (!invite || invite.used_at || new Date(invite.expires_at) <= new Date()) {
     return res.status(410).render('admin-setup', { invalid: true, error: null, email: '' });
   }
-  res.render('admin-setup', { invalid: false, error: null, email: '' });
+  res.render('admin-setup', { invalid: false, error: staleFormError(req), email: '' });
 });
 
 router.post('/setup/:token', async (req, res, next) => {
@@ -362,7 +362,7 @@ router.post('/resets/:id/issue', requireAdmin, async (req, res) => {
 // Post a demo vehicle (listed under the TradeAutoX demo seller, for showing how it works)
 router.get('/listings/new', requireAdmin, (req, res) => {
   res.render('listing-new', {
-    error: null, formAction: '/admin/listings', heading: 'Post a demo vehicle', isAdmin: true,
+    error: staleFormError(req), formAction: '/admin/listings', heading: 'Post a demo vehicle', isAdmin: true,
   });
 });
 

@@ -8,11 +8,12 @@ const db = require('./db'); // initializes schema
 const billing = require('./routes/billing');
 const { idleTimeout, IDLE_TIMEOUT_MS } = require('./lib/idle');
 const { requireCurrentTerms, revalidateSession, requirePasswordChange, impersonationReadOnly, BOARD_ACCESS_STATUSES } = require('./lib/auth');
-const { securityHeaders, ensureCsrf, csrfProtection, sniffFile } = require('./lib/security');
+const { securityHeaders, ensureCsrf, csrfProtection, sniffFile, noStoreDynamic } = require('./lib/security');
 const crypto = require('crypto');
 
 const app = express();
 app.disable('x-powered-by');
+app.disable('etag'); // dynamic HTML carries session CSRF tokens; never revalidate from cache
 app.set('trust proxy', 1); // Railway single proxy hop
 app.use(securityHeaders);
 const PORT = process.env.PORT || 3000;
@@ -77,6 +78,8 @@ app.use('/uploads', (req, res, next) => {
   if (kind.ext === '.pdf') res.setHeader('Content-Disposition', 'attachment');
   return res.sendFile(filePath);
 }, express.static(uploadsDir, { setHeaders: (res) => { res.setHeader('X-Content-Type-Options','nosniff'); res.setHeader('Content-Security-Policy','sandbox'); } }));
+
+app.use(noStoreDynamic);
 
 // Terms re-acceptance: dealers on an old Terms version are sent to accept
 // the current ones on their next page load.

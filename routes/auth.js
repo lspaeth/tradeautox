@@ -10,7 +10,7 @@ const { TERMS_VERSION, TERMS_WHAT_CHANGED } = require('../lib/terms');
 const { lockoutMessage, serializeLoginAttempt } = require('../lib/lockout');
 const activity = require('../lib/activity');
 const { parseAamva, evaluateScan } = require('../lib/aamva');
-const { csrfAfterUpload, validateDocument, rateLimit } = require('../lib/security');
+const { csrfAfterUpload, validateDocument, rateLimit, staleFormError } = require('../lib/security');
 
 const router = express.Router();
 
@@ -19,7 +19,7 @@ router.get('/signup', (req, res) => {
   // Referral link: /signup?ref=<member ID>. Anything that isn't a plain
   // number is ignored — a bad ref must never error a signup.
   const ref = /^\d+$/.test(String(req.query.ref || '')) ? String(req.query.ref) : '';
-  res.render('signup', { error: null, form_ts: Date.now(), ref });
+  res.render('signup', { error: staleFormError(req), form_ts: Date.now(), ref });
 });
 
 router.post('/signup', rateLimit({ max: 20 }), upload.single('license_photo'), async (req, res) => {
@@ -212,7 +212,7 @@ router.get('/verify-email', async (req, res, next) => {
 // Request a fresh verification link (expired link, or the first email
 // never arrived). Never reveals whether the email has an account.
 router.get('/resend-verification', (req, res) => {
-  res.render('resend-verification', { error: null, notice: null });
+  res.render('resend-verification', { error: staleFormError(req), notice: null });
 });
 
 router.post('/resend-verification', rateLimit({ max: 10 }), (req, res) => {
@@ -235,7 +235,7 @@ router.post('/resend-verification', rateLimit({ max: 10 }), (req, res) => {
 
 router.get('/login', (req, res) => {
   if (req.session.dealerId) return res.redirect('/dashboard');
-  res.render('login', { error: null, notice: req.query.notice || null });
+  res.render('login', { error: staleFormError(req), notice: req.query.notice || null });
 });
 
 router.post('/login', async (req, res, next) => {
@@ -333,7 +333,7 @@ router.get('/terms/accept', requireLogin, (req, res) => {
   const dealer = db.getDealerById(req.session.dealerId);
   if (!dealer) return res.redirect('/login');
   if (dealer.terms_version === TERMS_VERSION) return res.redirect('/dashboard');
-  res.render('terms-accept', { dealer, whatChanged: TERMS_WHAT_CHANGED, termsVersion: TERMS_VERSION });
+  res.render('terms-accept', { dealer, whatChanged: TERMS_WHAT_CHANGED, termsVersion: TERMS_VERSION, error: staleFormError(req) });
 });
 
 // Deliberately NOT owner-only, for now: an employee whose dealership is on
@@ -366,7 +366,7 @@ router.post('/logout', (req, res) => {
 // ---- forgot password (admin-assisted: no email service needed) ----
 router.get('/forgot-password', (req, res) => {
   if (req.session.dealerId) return res.redirect('/dashboard');
-  res.render('forgot-password', { error: null, notice: null });
+  res.render('forgot-password', { error: staleFormError(req), notice: null });
 });
 
 router.post('/forgot-password', rateLimit({ max: 10 }), (req, res) => {
@@ -392,7 +392,7 @@ router.get('/change-password', requireLogin, (req, res) => {
     const d = db.getDealerById(req.session.dealerId);
     mustChange = !!(d && d.must_change_password);
   }
-  res.render('change-password', { error: null, notice: req.query.notice || null, mustChange });
+  res.render('change-password', { error: staleFormError(req), notice: req.query.notice || null, mustChange });
 });
 
 // Modest per-IP cap so a signed-in session can't grind guesses at the

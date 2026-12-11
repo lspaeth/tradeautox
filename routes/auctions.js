@@ -7,7 +7,7 @@ const { distanceMiles, isValidZip } = require('../lib/geo');
 const { sendMail, auctionAlertEmail, auctionWonEmail, auctionSoldEmail } = require('../lib/mail');
 const { SPEC_FIELDS } = require('../lib/listings');
 const { compressVehiclePhotos } = require('../lib/images');
-const { csrfAfterUpload } = require('../lib/security');
+const { csrfAfterUpload, staleFormError } = require('../lib/security');
 
 const router = express.Router();
 
@@ -43,7 +43,7 @@ router.get('/', requireMemberOrAdmin, (req, res) => {
 // ---- create form ----
 router.get('/new', requireMember, requireSell, (req, res) => {
   res.render('auction-new', {
-    error: null,
+    error: staleFormError(req),
     radiusOptions: RADIUS_OPTIONS,
     durationOptions: DURATION_OPTIONS,
     dealerZip: req.dealer.zip || '',

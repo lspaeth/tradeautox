@@ -1,6 +1,7 @@
 <%- include('partials/header') %>
 
 <h1>Updated Terms of Service</h1>
+<% if (typeof error !== 'undefined' && error) { %><p class="alert error"><%= error %></p><% } %>
 <p>We've updated our Terms of Service (version <%= termsVersion %>). Please read the summary below and accept to keep using TradeAutoX.</p>
 
 <section class="panel">

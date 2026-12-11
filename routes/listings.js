@@ -10,7 +10,7 @@ const { createListingFromRequest, cleanListingFields, collectPhotos, publishDraf
 const { compressVehiclePhotos, compressVehiclePhotoBuffer } = require('../lib/images');
 const { decodeVin, isValidVin, cleanVin } = require('../lib/vin');
 const { rowsToObjects } = require('../lib/csv');
-const { csrfAfterUpload, validateDocument, cleanupUploads, rateLimit } = require('../lib/security');
+const { csrfAfterUpload, validateDocument, cleanupUploads, rateLimit, staleFormError } = require('../lib/security');
 
 const router = express.Router();
 
@@ -128,7 +128,7 @@ router.get('/', (req, res, next) => {
 
 // New listing form
 router.get('/new', requireMember, requireSell, (req, res) => {
-  res.render('listing-new', { error: null, formAction: '/listings', heading: 'Sell a vehicle', isAdmin: false });
+  res.render('listing-new', { error: staleFormError(req), formAction: '/listings', heading: 'Sell a vehicle', isAdmin: false });
 });
 
 // ---- Bulk import (fleet sellers: CSV of vehicles + ZIP of photos) ----
@@ -150,7 +150,7 @@ router.get('/bulk/sample.csv', requireMember, (req, res) => {
 });
 
 router.get('/bulk', requireMember, requireSell, (req, res) => {
-  res.render('bulk-import', { error: null, report: null });
+  res.render('bulk-import', { error: staleFormError(req), report: null });
 });
 
 // Index a photo ZIP by VIN: filenames must begin with the vehicle's VIN
@@ -344,7 +344,7 @@ router.get('/:id/add-photos', requireMember, requireSell, (req, res) => {
   const counts = db.getListingPhotoCounts(listing.id);
   res.render('listing-add-photos', {
     listing, photos: db.getListingPhotos(listing.id), counts,
-    error: null, notice: req.query.notice || null,
+    error: staleFormError(req), notice: req.query.notice || null,
   });
 });
 
@@ -399,7 +399,7 @@ router.get('/:id/edit', requireMember, requireSell, (req, res) => {
     return res.redirect(`/listings/${listing.id}?error=` + encodeURIComponent('This vehicle has a pending sale — cancel the sale before editing it.'));
   }
   res.render('listing-new', {
-    error: null, formAction: `/listings/${listing.id}/edit`,
+    error: staleFormError(req), formAction: `/listings/${listing.id}/edit`,
     heading: 'Edit listing', isAdmin: false, listing, isEdit: true,
   });
 });
