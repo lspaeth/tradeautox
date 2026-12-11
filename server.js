@@ -9,7 +9,7 @@ const billing = require('./routes/billing');
 const { idleTimeout, IDLE_TIMEOUT_MS } = require('./lib/idle');
 const { requireCurrentTerms, revalidateSession, requirePasswordChange, impersonationReadOnly, BOARD_ACCESS_STATUSES } = require('./lib/auth');
 const { securityHeaders, ensureCsrf, csrfProtection, sniffFile, noStoreDynamic } = require('./lib/security');
-const crypto = require('crypto');
+const { SqliteSessionStore, sessionSecret } = require('./lib/sessions');
 
 const app = express();
 app.disable('x-powered-by');
@@ -38,7 +38,9 @@ app.set('views', path.join(__dirname, 'views'));
 app.locals.buildCommit = (process.env.RAILWAY_GIT_COMMIT_SHA || '').slice(0, 7) || 'unknown';
 
 app.use(session({
-  secret: process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'), // no known fallback; ephemeral if env missing (sessions are in-memory anyway)
+  secret: sessionSecret(),
+  store: new SqliteSessionStore(),
+  name: 'tax_sid', // new name: dodges any stale/duplicated connect.sid cookies on phones
   resave: false,
   saveUninitialized: false,
   cookie: { maxAge: 7 * 24 * 60 * 60 * 1000, httpOnly: true, sameSite: 'lax', secure: !!(process.env.NODE_ENV === 'production' || process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID || process.env.RAILWAY_GIT_COMMIT_SHA) },
