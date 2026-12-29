@@ -440,8 +440,9 @@ router.get('/:id', requireMemberOrAdmin, (req, res) => {
         intentDays: Math.max(0, Math.floor((Date.now() - new Date(rawIntent.created_at + 'Z').getTime()) / 86400000)) }
     : null;
   const viewerIsBuyer = !!(req.session.dealerId && intent && intent.buyer_dealer_id === req.session.dealerId);
+  const { demandCountForListing } = require('../lib/wants');
   res.render('listing-detail', {
-    listing, photos, canManage, intent, viewerIsBuyer,
+    listing, photos, canManage, intent, viewerIsBuyer, demandCount: demandCountForListing(listing),
     staleNudged: !!listing.stale_nudged_at,
     notice: req.query.notice || null,
     error: req.query.error || null,

@@ -21,6 +21,7 @@
   <p><span class="verified-badge">✓ Verified</span> <span class="muted small">Seller provided a diagnostic verification report — <a href="<%= listing.verification_report %>" target="_blank" rel="noopener">view report</a></span></p>
 <% } %>
 <p class="price-lg"><%= fmtMoney(listing.price) %></p>
+<% if (typeof demandCount !== 'undefined' && demandCount > 0) { %><p><span class="verified-badge">🎯 <%= demandCount %> approved <%= demandCount === 1 ? 'dealer wants' : 'dealers want' %> this</span> <span class="muted small">Want Board demand — identities stay private.</span></p><% } %>
 
 <% if (photos.length) { %>
   <div class="photo-grid">

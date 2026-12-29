@@ -350,6 +350,7 @@ router.post('/wants', requireMember, (req, res) => {
   const fail = (msg) => res.redirect(backTo(req) + '?error=' + encodeURIComponent(msg));
   const make = (req.body.make || '').trim();
   const model = (req.body.model || '').trim();
+  const trim = (req.body.trim || '').trim().slice(0, 60);
   const yearMin = parseInt(req.body.year_min, 10) || null;
   const yearMax = parseInt(req.body.year_max, 10) || null;
   const num = (v) => parseInt(String(v || '').replace(/[^0-9]/g, ''), 10) || null;
@@ -379,7 +380,7 @@ router.post('/wants', requireMember, (req, res) => {
   if (mileageMin && mileageMax && mileageMin > mileageMax) return fail("The min mileage can't be above the max mileage.");
   if (radiusRaw !== '' && radiusMiles == null) return fail('Pick a valid radius for your Want.');
   if (db.countWants(dealer.id) >= 10) return fail('You already have 10 Wants — remove one before adding another.');
-  db.createWant(dealer.id, { make, model, yearMin, yearMax, minPrice, maxPrice, mileageMin, mileageMax, radiusMiles, colors });
+  db.createWant(dealer.id, { make, model, trim, yearMin, yearMax, minPrice, maxPrice, mileageMin, mileageMax, radiusMiles, colors });
   res.redirect(backTo(req) + '?notice=' + encodeURIComponent(
     `Want saved — we'll ping you when a ${make}${model ? ' ' + model : ''} lists${radiusMiles ? ` within ${radiusMiles} miles` : ''}.`));
 });

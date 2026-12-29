@@ -1,7 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const { requireMember } = require('../lib/auth');
-const { wantLabel } = require('../lib/wants');
+const { wantLabel, wantedBoard } = require('../lib/wants');
 
 const router = express.Router();
 
@@ -14,6 +14,7 @@ router.get('/', requireMember, (req, res) => {
   res.render('wants', {
     dealer,
     wants: db.listWants(dealer.id).map((w) => ({ ...w, label: wantLabel(w) })),
+    wanted: wantedBoard(),
     notice: req.query.notice || null,
     error: req.query.error || null,
   });

@@ -9,8 +9,9 @@
 
 <div class="dealerpage">
   <div class="dealer-hero">
-    <p class="eyebrow">Wants · Approved dealers only</p>
-    <h1>Wants</h1>
+    <p class="eyebrow">Want Board · Approved dealers only</p>
+    <h1>Want Board</h1>
+    <p class="lede">Tell us what you want. We tell you when it shows up — and we tell sellers you're waiting, never who you are.</p>
     <p class="lede"><%= dealer.dealership_name %> — <%= dealer.contact_name %> (<%= dealer.email %>)</p>
     <div class="hero-meta"><span class="count-pill"><%= typeof wants !== 'undefined' && wants ? wants.length : 0 %> saved</span></div>
     <p class="hero-links"><a href="/dashboard">← Back to dashboard</a></p>
@@ -29,6 +30,9 @@
       </label>
       <label>Model
         <input name="model" placeholder="e.g. Silverado 1500">
+      </label>
+      <label>Trim
+        <input name="trim" placeholder="e.g. LTZ, Denali, Lariat">
       </label>
     </div>
     <div class="row">
@@ -85,6 +89,25 @@
               <button class="btn btn-xs btn-ghost" type="submit">Remove</button>
             </form>
           </td>
+        </tr>
+      <% }) %>
+    </table></div>
+  <% } %>
+</section>
+
+<section class="panel" id="wanted">
+  <h2>Wanted — what approved dealers are hunting</h2>
+  <p class="muted small">Live demand across the board, anonymized. Counts only — no dealer names, no prices. Got one of these sitting? List it and the dealers hunting it get pinged the moment it goes live.</p>
+  <% if (!wanted.length) { %>
+    <p class="muted">No wants on the board yet — save the first one above.</p>
+  <% } else { %>
+    <div class="table-scroll"><table class="table">
+      <tr><th>Vehicle wanted</th><th>Years</th><th>Approved dealers hunting</th></tr>
+      <% wanted.forEach(g => { %>
+        <tr>
+          <td><strong><%= g.make %><%= g.model ? ' ' + g.model : '' %><%= g.trim ? ' ' + g.trim : '' %></strong></td>
+          <td><%= g.year_min && g.year_max ? g.year_min + '–' + g.year_max : g.year_min ? g.year_min + ' or newer' : g.year_max ? g.year_max + ' or older' : 'Any year' %></td>
+          <td><strong><%= g.dealerCount %></strong> <%= g.dealerCount === 1 ? 'approved dealer wants this' : 'approved dealers want this' %></td>
         </tr>
       <% }) %>
     </table></div>

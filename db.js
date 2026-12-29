@@ -304,6 +304,11 @@ for (const col of ['min_price INTEGER', 'mileage_min INTEGER', 'mileage_max INTE
 // Best-effort migration: color choices on wants (Dec 7, 2026). Comma-separated
 // list; NULL/empty = any color, so existing wants match exactly as before.
 try {
+  db.exec(`ALTER TABLE wants ADD COLUMN trim TEXT`);
+} catch (e) {
+  if (!/duplicate column name/i.test(String(e.message))) throw e;
+}
+try {
   db.exec(`ALTER TABLE wants ADD COLUMN colors TEXT`);
 } catch (e) {
   if (!/duplicate column name/i.test(String(e.message))) throw e;
@@ -569,9 +574,9 @@ const listTradePartners = (dealerId) =>
   `).all(dealerId);
 
 // ---- wants (wish list) ----
-const createWant = (dealerId, { make, model, yearMin, yearMax, minPrice, maxPrice, mileageMin, mileageMax, radiusMiles, colors }) =>
-  db.prepare(`INSERT INTO wants (dealer_id, make, model, year_min, year_max, min_price, max_price, mileage_min, mileage_max, radius_miles, colors) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    .run(dealerId, make, model || null, yearMin || null, yearMax || null, minPrice || null, maxPrice || null, mileageMin || null, mileageMax || null, radiusMiles || null, colors || null);
+const createWant = (dealerId, { make, model, trim, yearMin, yearMax, minPrice, maxPrice, mileageMin, mileageMax, radiusMiles, colors }) =>
+  db.prepare(`INSERT INTO wants (dealer_id, make, model, trim, year_min, year_max, min_price, max_price, mileage_min, mileage_max, radius_miles, colors) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(dealerId, make, model || null, trim || null, yearMin || null, yearMax || null, minPrice || null, maxPrice || null, mileageMin || null, mileageMax || null, radiusMiles || null, colors || null);
 
 const listWants = (dealerId) =>
   db.prepare(`SELECT * FROM wants WHERE dealer_id = ? ORDER BY created_at DESC`).all(dealerId);
